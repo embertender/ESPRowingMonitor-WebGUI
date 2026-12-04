@@ -3,6 +3,9 @@
 @use "theme";
 @use "flex-layout";
 
+// Self-hosted (bundled) so the app font is available offline
+$font-family: ("Inter Variable", "Helvetica Neue", Arial, sans-serif);
+
 html {
     // Follows the OS preference until the ThemeService applies the user's choice inline
     color-scheme: light dark;
@@ -19,7 +22,10 @@ html {
                 tertiary: theme.$tertiary-palette,
                 theme-type: color-scheme,
             ),
-            typography: Roboto,
+            typography: (
+                plain-family: $font-family,
+                brand-family: $font-family,
+            ),
             density: 0,
         )
     );
@@ -48,7 +54,9 @@ html,
 body {
     height: 100vh;
     margin: 0px;
-    font-family: Roboto, "Helvetica Neue", sans-serif;
+    font-family: $font-family;
+    // Inter's default digits are proportional: keep figures fixed-width so live metrics don't jitter
+    font-variant-numeric: tabular-nums;
     background-color: var(--app-background);
     color: var(--mat-sys-on-surface);
 

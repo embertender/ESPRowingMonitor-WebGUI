@@ -27,10 +27,12 @@ describe("ChartThemeService", (): void => {
     let chartUpdateSpy: Mock;
     let originalColor: typeof Chart.defaults.color;
     let originalBorderColor: typeof Chart.defaults.borderColor;
+    let originalFontFamily: typeof Chart.defaults.font.family;
 
     beforeEach((): void => {
         originalColor = Chart.defaults.color;
         originalBorderColor = Chart.defaults.borderColor;
+        originalFontFamily = Chart.defaults.font.family;
         chartColors = signal(lightColors);
         chartUpdateSpy = vi.fn();
         (Chart.instances as Record<string, unknown>)[fakeChartId] = { update: chartUpdateSpy };
@@ -47,6 +49,16 @@ describe("ChartThemeService", (): void => {
         delete (Chart.instances as Record<string, unknown>)[fakeChartId];
         Chart.defaults.color = originalColor;
         Chart.defaults.borderColor = originalBorderColor;
+        Chart.defaults.font.family = originalFontFamily;
+        document.body.style.removeProperty("font-family");
+    });
+
+    it("should use the app font family for chart text", (): void => {
+        document.body.style.fontFamily = '"Test Font", sans-serif';
+
+        TestBed.inject(ChartThemeService);
+
+        expect(Chart.defaults.font.family).toBe('"Test Font", sans-serif');
     });
 
     it("should apply the current theme colors to the Chart.js defaults on creation", (): void => {
