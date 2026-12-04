@@ -4,12 +4,20 @@
 @use "flex-layout";
 
 html {
+    // Follows the OS preference until the ThemeService applies the user's choice inline
+    color-scheme: light dark;
+
+    // App level tokens that differ by more than the Material light/dark palettes do
+    --app-background: var(--mat-sys-surface-container-lowest);
+    --app-toolbar-background: light-dark(var(--mat-sys-primary), var(--mat-sys-surface-container));
+    --app-toolbar-foreground: light-dark(var(--mat-sys-on-primary), var(--mat-sys-on-surface));
+
     @include mat.theme(
         (
             color: (
                 primary: theme.$primary-palette,
                 tertiary: theme.$tertiary-palette,
-                theme-type: light,
+                theme-type: color-scheme,
             ),
             typography: Roboto,
             density: 0,
@@ -30,8 +38,8 @@ html {
     );
     @include mat.toolbar-overrides(
         (
-            container-background-color: var(--mat-sys-primary),
-            container-text-color: white,
+            container-background-color: var(--app-toolbar-background),
+            container-text-color: var(--app-toolbar-foreground),
         )
     );
 }
@@ -41,6 +49,8 @@ body {
     height: 100vh;
     margin: 0px;
     font-family: Roboto, "Helvetica Neue", sans-serif;
+    background-color: var(--app-background);
+    color: var(--mat-sys-on-surface);
 
     app-root {
         font-size: calc(16px + (50 - 16) * ((100vw - 300px) / (1920 - 300)));
@@ -192,10 +202,10 @@ mat-form-field mat-error {
     min-height: 50px;
     border: 1px solid transparent;
     border-radius: 8px;
-    background-color: rgba(0, 0, 0, 0.2);
+    background-color: color-mix(in srgb, var(--mat-sys-on-surface) 20%, transparent);
     background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: color-mix(in srgb, var(--mat-sys-on-surface) 50%, transparent);
 }

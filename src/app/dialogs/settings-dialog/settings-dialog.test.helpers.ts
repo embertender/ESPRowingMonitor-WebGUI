@@ -72,18 +72,24 @@ export interface IMockDisplayForm {
             dirty: boolean;
             value: string;
         };
+        theme: {
+            dirty: boolean;
+            value: string;
+        };
     };
     value: {
         showPeakForceInTitle: boolean;
         showGridLines: boolean;
         showAxisLabels: boolean;
         unitSystem: string;
+        theme: string;
     };
     getRawValue: () => {
         showPeakForceInTitle: boolean;
         showGridLines: boolean;
         showAxisLabels: boolean;
         unitSystem: string;
+        theme: string;
     };
 }
 
@@ -274,18 +280,24 @@ export const createMockDisplayForm: (dirty?: boolean, value?: boolean) => IMockD
                 dirty,
                 value: "metric",
             },
+            theme: {
+                dirty,
+                value: "system",
+            },
         },
         value: {
             showPeakForceInTitle: value,
             showGridLines: true,
             showAxisLabels: true,
             unitSystem: "metric",
+            theme: "system",
         },
         getRawValue(): {
             showPeakForceInTitle: boolean;
             showGridLines: boolean;
             showAxisLabels: boolean;
             unitSystem: string;
+            theme: string;
         } {
             return this.value;
         },

@@ -59,6 +59,8 @@ export interface IMediaQuery {
 
 export type HeartRateMonitorMode = "ant" | "ble" | "off";
 export type UnitSystem = "metric" | "imperial";
+
+export type ThemeMode = "system" | "light" | "dark";
 export type AutoSessionMode = "off" | "autoStart" | "autoStartAndPause";
 export type AutoLapMode = "off" | "distance" | "time";
 
@@ -88,6 +90,7 @@ export interface IGeneralConfig {
 
 export interface IDisplayGeneralConfig {
     unitSystem: UnitSystem;
+    theme: ThemeMode;
 }
 
 /**
@@ -150,6 +153,7 @@ export class Config {
     display: IDisplayConfig = {
         general: {
             unitSystem: "metric",
+            theme: "system",
         },
         forceCurve: {
             showPeakForceInTitle: true,

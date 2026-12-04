@@ -16,7 +16,18 @@
             href="https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
         />
         <link rel="manifest" href="manifest.webmanifest" />
-        <meta name="theme-color" content="#1976d2" />
+        <meta name="theme-color" content="#00639b" />
+        <script>
+            // Apply an explicit light/dark choice before the app boots to avoid a flash of the wrong theme.
+            // Kept in sync at runtime by ThemeService (config key: ConfigManagerService.CONFIG_STORAGE_KEY).
+            try {
+                const theme = JSON.parse(localStorage.getItem("rowingMonitorConfig") ?? "{}")?.display
+                    ?.general?.theme;
+                if (theme === "light" || theme === "dark") {
+                    document.documentElement.style.colorScheme = theme;
+                }
+            } catch {}
+        </script>
     </head>
     <body class="mat-typography">
         <app-root><div>Loading monitor into cache please wait, this may take some time...</div></app-root>

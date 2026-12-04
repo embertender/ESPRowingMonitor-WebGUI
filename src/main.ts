@@ -11,6 +11,7 @@ import { SpinnerOverlay } from "./common/overlay/spinner-overlay.service";
 import { DatabaseMigrationService } from "./common/services/database-migration.service";
 import { ErrorInterceptor } from "./common/services/error.interceptor.service";
 import { AntHeartRateService } from "./common/services/heart-rate/ant-heart-rate.service";
+import { ThemeService } from "./common/services/theme.service";
 import { CustomMediaMatcher } from "./common/utils/media-matcher-override";
 
 bootstrapApplication(AppComponent, {
@@ -32,6 +33,9 @@ bootstrapApplication(AppComponent, {
         ]),
         SpinnerOverlay,
         provideAppInitializer((): Promise<void> => inject(DatabaseMigrationService).initialize()),
+        provideAppInitializer((): void => {
+            inject(ThemeService);
+        }),
         // workaround to override Angular Material's no animation in case of reduced motion preference
         { provide: MediaMatcher, useClass: CustomMediaMatcher },
         importProvidersFrom(

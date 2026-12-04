@@ -1,7 +1,7 @@
 import { HarnessLoader } from "@angular/cdk/testing";
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatButtonToggleGroupHarness } from "@angular/material/button-toggle/testing";
+import { MatButtonToggleGroupHarness, MatButtonToggleHarness } from "@angular/material/button-toggle/testing";
 import { MatCheckboxHarness } from "@angular/material/checkbox/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -104,6 +104,27 @@ describe("DisplaySettingsComponent", (): void => {
 
             expect(localComponent.settingsForm.controls.unitSystem.value).toBe("imperial");
         });
+
+        it("should initialize theme to system by default", (): void => {
+            expect(component.settingsForm.controls.theme.value).toBe("system");
+        });
+
+        it("should initialize theme from config", (): void => {
+            vi.mocked(mockConfigManager.getConfig).mockReturnValue(
+                createMockConfig({
+                    display: {
+                        general: {
+                            theme: "dark",
+                        },
+                    },
+                }),
+            );
+
+            const localFixture = TestBed.createComponent(DisplaySettingsComponent);
+            const localComponent = localFixture.componentInstance;
+
+            expect(localComponent.settingsForm.controls.theme.value).toBe("dark");
+        });
     });
 
     describe("as part of template rendering", (): void => {
@@ -119,6 +140,18 @@ describe("DisplaySettingsComponent", (): void => {
             );
 
             expect(await toggleGroup.getToggles()).toHaveLength(2);
+        });
+
+        it("should render the theme toggle group with system, light and dark options", async (): Promise<void> => {
+            const toggleGroup = await loader.getHarness(
+                MatButtonToggleGroupHarness.with({ selector: '[formControlName="theme"]' }),
+            );
+            const toggles = await toggleGroup.getToggles();
+            const labels = await Promise.all(
+                toggles.map((toggle: MatButtonToggleHarness): Promise<string> => toggle.getText()),
+            );
+
+            expect(labels).toEqual(["System", "Light", "Dark"]);
         });
 
         it("should render the tile layout editor section", (): void => {
@@ -162,6 +195,21 @@ describe("DisplaySettingsComponent", (): void => {
             fixture.detectChanges();
 
             expect(component.settingsForm.dirty).toBe(true);
+        });
+
+        it("should mark the form as dirty and update the value when theme is changed", async (): Promise<void> => {
+            const toggleGroup = await loader.getHarness(
+                MatButtonToggleGroupHarness.with({ selector: '[formControlName="theme"]' }),
+            );
+
+            expect(component.settingsForm.dirty).toBe(false);
+
+            const toggles = await toggleGroup.getToggles();
+            await toggles[2].check();
+            fixture.detectChanges();
+
+            expect(component.settingsForm.dirty).toBe(true);
+            expect(component.settingsForm.controls.theme.value).toBe("dark");
         });
 
         it("should mark the form as dirty when averaging mode is changed", async (): Promise<void> => {

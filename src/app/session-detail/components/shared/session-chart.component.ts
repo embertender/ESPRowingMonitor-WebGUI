@@ -30,6 +30,7 @@ import ChartDataLabels from "chartjs-plugin-datalabels";
 import zoomPlugin from "chartjs-plugin-zoom";
 import { BaseChartDirective, provideCharts } from "ng2-charts";
 
+import { ChartThemeService } from "../../../../common/services/chart-theme.service";
 import { SecondsToTimePipe } from "../../../../common/utils/seconds-to-time.pipe";
 import { deepMerge } from "../../../../common/utils/utility.functions";
 
@@ -209,6 +210,9 @@ export class SessionChartComponent {
     });
 
     private readonly chartDirective: Signal<BaseChartDirective | undefined> = viewChild(BaseChartDirective);
+
+    // injected for its side effect: keeps the Chart.js defaults in sync with the theme
+    constructor(protected readonly chartThemeService: ChartThemeService) {}
 
     resetZoom(): void {
         this.chartDirective()?.chart?.resetZoom();

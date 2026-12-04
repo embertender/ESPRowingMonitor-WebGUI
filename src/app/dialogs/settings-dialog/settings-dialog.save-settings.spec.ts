@@ -190,7 +190,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
         await component.saveSettings();
 
         expect(mockConfigManagerService.setGroup).toHaveBeenCalledWith("display", {
-            general: { unitSystem: "metric" },
+            general: { unitSystem: "metric", theme: "system" },
             forceCurve: {
                 showPeakForceInTitle: true,
                 showGridLines: true,
@@ -249,7 +249,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
         await component.saveSettings();
 
         expect(mockConfigManagerService.setGroup).toHaveBeenCalledWith("display", {
-            general: { unitSystem: "metric" },
+            general: { unitSystem: "metric", theme: "system" },
             forceCurve: {
                 showPeakForceInTitle: true,
                 showGridLines: true,
@@ -822,7 +822,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             }),
         );
         expect(mockConfigManagerService.setGroup).toHaveBeenCalledWith("display", {
-            general: { unitSystem: "metric" },
+            general: { unitSystem: "metric", theme: "system" },
             forceCurve: {
                 showPeakForceInTitle: true,
                 showGridLines: true,

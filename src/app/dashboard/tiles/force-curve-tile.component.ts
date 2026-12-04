@@ -26,6 +26,8 @@ import ChartDataLabels, { Context } from "chartjs-plugin-datalabels";
 import { BaseChartDirective, provideCharts } from "ng2-charts";
 
 import { ICalculatedMetrics, IDisplayConfig } from "../../../common/common.interfaces";
+import { ChartThemeService } from "../../../common/services/chart-theme.service";
+import { ThemeService } from "../../../common/services/theme.service";
 import { isKayakErgometer } from "../../../common/utils/utility.functions";
 
 @Component({
@@ -111,6 +113,7 @@ export class ForceCurveTileComponent {
         const tileLabel = this.label();
         const side = this.strokeSide();
         const sideLabel = side !== undefined ? ` (${side})` : "";
+        const textColor = this.themeService.chartColors().text;
 
         if (
             this._forceChartOptions.plugins?.legend?.title === undefined ||
@@ -120,6 +123,8 @@ export class ForceCurveTileComponent {
             return { ...this._forceChartOptions };
         }
 
+        this._forceChartOptions.plugins.legend.title.color = textColor;
+        this._forceChartOptions.plugins.datalabels.color = textColor;
         this._forceChartOptions.scales.y.grid = {
             display: shouldShowGridLines,
         };
@@ -128,7 +133,6 @@ export class ForceCurveTileComponent {
         };
         this._forceChartOptions.scales.y.ticks = {
             display: shouldShowAxisLabels,
-            color: "rgba(0,0,0)",
         };
 
         if (handleForcesData.length === 0) {
@@ -153,6 +157,9 @@ export class ForceCurveTileComponent {
 
     readonly handleForcesChart: Signal<ChartConfiguration<"line">["data"]> = computed(
         (): ChartConfiguration<"line">["data"] => {
+            const colors = this.themeService.chartColors();
+            this._handleForcesChart.datasets[0].borderColor = colors.primary;
+            this._handleForcesChart.datasets[0].backgroundColor = colors.primaryFill;
             this._handleForcesChart.datasets[0].data = this.handleForces().map(
                 (currentForce: number, index: number): Point => ({
                     y: currentForce,
@@ -180,13 +187,11 @@ export class ForceCurveTileComponent {
                 font: {
                     size: 16,
                 },
-                color: "rgb(0,0,0)",
             },
             legend: {
                 title: {
                     display: true,
                     text: "Force Curve",
-                    color: "rgb(0,0,0)",
                     font: {
                         size: 32,
                     },
@@ -206,9 +211,7 @@ export class ForceCurveTileComponent {
                 display: false,
                 ticks: { stepSize: 1 },
             },
-            y: {
-                ticks: { color: "rgba(0,0,0)" },
-            },
+            y: {},
         },
         animations: {
             tension: {
@@ -232,8 +235,8 @@ export class ForceCurveTileComponent {
                 fill: true,
                 label: "",
                 data: [],
-                borderColor: "rgb(31,119,180)",
-                backgroundColor: "rgb(31,119,180,0.5)",
+                borderColor: "",
+                backgroundColor: "",
                 pointRadius: 0,
             },
         ],
@@ -241,7 +244,11 @@ export class ForceCurveTileComponent {
 
     private readonly chartDirective: Signal<BaseChartDirective | undefined> = viewChild(BaseChartDirective);
 
-    constructor() {
+    constructor(
+        private themeService: ThemeService,
+        // injected for its side effect: keeps the Chart.js defaults in sync with the theme
+        protected readonly chartThemeService: ChartThemeService,
+    ) {
         effect((): void => {
             this.displayConfig();
             this.chartDirective()?.chart?.resize();

@@ -7,6 +7,17 @@
                 <mat-button-toggle value="metric">Metric</mat-button-toggle>
                 <mat-button-toggle value="imperial">Imperial</mat-button-toggle>
             </mat-button-toggle-group>
+            <label>Theme:</label>
+            <mat-button-toggle-group formControlName="theme" hideSingleSelectionIndicator aria-label="Theme">
+                <mat-button-toggle
+                    value="system"
+                    matTooltip="Follow the device setting"
+                    matTooltipShowDelay="500"
+                    >System</mat-button-toggle
+                >
+                <mat-button-toggle value="light">Light</mat-button-toggle>
+                <mat-button-toggle value="dark">Dark</mat-button-toggle>
+            </mat-button-toggle-group>
             <label>Orientation:</label>
             <mat-button-toggle-group
                 [value]="orientationLock()"

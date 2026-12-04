@@ -652,7 +652,9 @@ describe("ConfigManagerService", (): void => {
 
             configManagerService = TestBed.inject(ConfigManagerService);
 
-            configManagerService.setGroup("display", { general: { unitSystem: "imperial" } });
+            configManagerService.setGroup("display", {
+                general: { unitSystem: "imperial", theme: "system" },
+            });
 
             expect(setItemSpy).toHaveBeenCalledWith(
                 ConfigManagerService.CONFIG_STORAGE_KEY,

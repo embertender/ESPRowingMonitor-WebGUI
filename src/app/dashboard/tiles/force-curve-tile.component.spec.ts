@@ -1,5 +1,6 @@
 import { HarnessLoader } from "@angular/cdk/testing";
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
+import { signal, WritableSignal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatCard } from "@angular/material/card";
 import { MatCardHarness } from "@angular/material/card/testing";
@@ -20,6 +21,7 @@ import { BaseChartDirective, provideCharts } from "ng2-charts";
 import { afterEach, beforeEach, describe, expect, it, Mock, vi } from "vitest";
 
 import { Config, ICalculatedMetrics, IDisplayConfig } from "../../../common/common.interfaces";
+import { IChartThemeColors, ThemeService } from "../../../common/services/theme.service";
 
 import { createMockMetrics } from "./dashboard-tile.test.helpers";
 import { ForceCurveTileComponent } from "./force-curve-tile.component";
@@ -31,10 +33,31 @@ describe("ForceCurveTileComponent", (): void => {
 
     const mockInitialMetrics: ICalculatedMetrics = createMockMetrics();
     const mockInitialDisplayConfig: IDisplayConfig = new Config().display;
+    const lightChartColors: IChartThemeColors = {
+        text: "rgb(25, 28, 32)",
+        mutedText: "rgb(67, 71, 78)",
+        grid: "rgb(195, 199, 207)",
+        primary: "rgb(0, 99, 155)",
+        primaryFill: "rgba(0, 99, 155, 0.5)",
+    };
+    const darkChartColors: IChartThemeColors = {
+        text: "rgb(226, 226, 233)",
+        mutedText: "rgb(195, 199, 207)",
+        grid: "rgb(67, 71, 78)",
+        primary: "rgb(151, 203, 255)",
+        primaryFill: "rgba(151, 203, 255, 0.5)",
+    };
+    let mockChartColors: WritableSignal<IChartThemeColors>;
 
     beforeEach(async (): Promise<void> => {
+        mockChartColors = signal(lightChartColors);
+
         await TestBed.configureTestingModule({
             providers: [
+                {
+                    provide: ThemeService,
+                    useValue: { chartColors: mockChartColors, isDarkMode: signal(false) },
+                },
                 provideCharts({
                     registerables: [
                         LineController,
@@ -484,9 +507,36 @@ describe("ForceCurveTileComponent", (): void => {
 
             expect(dataset.fill).toBe(true);
             expect(dataset.label).toBe("");
-            expect(dataset.borderColor).toBe("rgb(31,119,180)");
-            expect(dataset.backgroundColor).toBe("rgb(31,119,180,0.5)");
+            expect(dataset.borderColor).toBe(lightChartColors.primary);
+            expect(dataset.backgroundColor).toBe(lightChartColors.primaryFill);
             expect(dataset.pointRadius).toBe(0);
+        });
+    });
+
+    describe("theme colors", (): void => {
+        it("should use the emphasised theme text color for the title and peak label", (): void => {
+            const options = component.forceChartOptions();
+
+            expect(options.plugins?.legend?.title?.color).toBe(lightChartColors.text);
+            expect(options.plugins?.datalabels?.color).toBe(lightChartColors.text);
+        });
+
+        it("should not hardcode the y-axis tick color so it follows the Chart.js theme default", (): void => {
+            const ticks = component.forceChartOptions().scales?.y?.ticks as { color?: unknown } | undefined;
+
+            expect(ticks?.color).toBeUndefined();
+        });
+
+        it("should update curve and text colors when the theme changes", (): void => {
+            mockChartColors.set(darkChartColors);
+
+            const dataset = component.handleForcesChart().datasets[0];
+            const options = component.forceChartOptions();
+
+            expect(dataset.borderColor).toBe(darkChartColors.primary);
+            expect(dataset.backgroundColor).toBe(darkChartColors.primaryFill);
+            expect(options.plugins?.legend?.title?.color).toBe(darkChartColors.text);
+            expect(options.plugins?.datalabels?.color).toBe(darkChartColors.text);
         });
     });
 
