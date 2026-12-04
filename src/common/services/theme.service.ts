@@ -29,20 +29,21 @@ export const withAlpha = (rgb: string, alpha: number): string => {
 
 const PREFERS_DARK_QUERY = "(prefers-color-scheme: dark)";
 
+// Fallbacks mirror the light/dark system roles of the palettes in theme.scss
 const FALLBACK_LIGHT_COLORS: IChartThemeColors = {
-    text: "rgb(25, 28, 32)",
-    mutedText: "rgb(67, 71, 78)",
-    grid: "rgb(195, 199, 207)",
-    primary: "rgb(0, 99, 155)",
-    primaryFill: "rgba(0, 99, 155, 0.5)",
+    text: "rgb(23, 29, 25)",
+    mutedText: "rgb(62, 73, 65)",
+    grid: "rgb(189, 202, 191)",
+    primary: "rgb(0, 109, 68)",
+    primaryFill: "rgba(0, 109, 68, 0.5)",
 };
 
 const FALLBACK_DARK_COLORS: IChartThemeColors = {
-    text: "rgb(226, 226, 233)",
-    mutedText: "rgb(195, 199, 207)",
-    grid: "rgb(67, 71, 78)",
-    primary: "rgb(151, 203, 255)",
-    primaryFill: "rgba(151, 203, 255, 0.5)",
+    text: "rgb(223, 228, 221)",
+    mutedText: "rgb(189, 202, 191)",
+    grid: "rgb(62, 73, 65)",
+    primary: "rgb(118, 218, 163)",
+    primaryFill: "rgba(118, 218, 163, 0.5)",
 };
 
 /**
