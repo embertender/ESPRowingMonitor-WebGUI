@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, Signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { MatIconButton } from "@angular/material/button";
+import { MatButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
 import { MatTooltip } from "@angular/material/tooltip";
 import { distinctUntilChanged, map } from "rxjs";
@@ -16,7 +16,7 @@ import { MetricsService } from "../../../common/services/metrics.service";
     templateUrl: "./connect-heart-rate-button.component.html",
     styleUrls: ["./connect-heart-rate-button.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [MatIcon, MatTooltip, MatIconButton],
+    imports: [MatIcon, MatTooltip, MatButton],
     host: {
         "[style.display]": "this.heartRateMonitorMode() === 'off' ? 'contents' : 'block'",
     },
@@ -38,6 +38,24 @@ export class ConnectHeartRateButtonComponent {
         },
     );
     readonly isBleAvailable: boolean = isSecureContext === true && navigator.bluetooth !== undefined;
+
+    readonly tooltip: Signal<string> = computed((): string => {
+        const connection = this.hrConnectionStatus();
+
+        return connection.deviceName ?? (connection.status === "searching" ? "Searching" : "Connect HRM");
+    });
+
+    // connected vs. disconnected is conveyed by the pill tint and icon
+    readonly statusText: Signal<string> = computed((): string => {
+        switch (this.hrConnectionStatus().status) {
+            case "connecting":
+                return "Connecting…";
+            case "searching":
+                return "Searching…";
+            default:
+                return "Heart rate";
+        }
+    });
 
     constructor(
         private configManager: ConfigManagerService,

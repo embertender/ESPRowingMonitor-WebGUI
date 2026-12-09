@@ -160,6 +160,7 @@ const TILE_REGISTRY = {
     TotalStrokes: {
         id: "totalStrokes" as const,
         label: "Total Strokes",
+        icon: "numbers",
         defaultRowSpan: 1,
         defaultColumnSpan: 1,
         minRowSpan: 1,
@@ -170,6 +171,7 @@ const TILE_REGISTRY = {
     DragFactor: {
         id: "dragFactor" as const,
         label: "Drag Factor",
+        icon: "air",
         defaultRowSpan: 1,
         defaultColumnSpan: 1,
         minRowSpan: 1,
@@ -180,6 +182,7 @@ const TILE_REGISTRY = {
     Drive: {
         id: "driveTime" as const,
         label: "Drive Time",
+        icon: "arrow_forward",
         defaultRowSpan: 1,
         defaultColumnSpan: 1,
         minRowSpan: 1,
@@ -201,6 +204,7 @@ const TILE_REGISTRY = {
     Recovery: {
         id: "recoveryTime" as const,
         label: "Recovery Time",
+        icon: "arrow_back",
         defaultRowSpan: 1,
         defaultColumnSpan: 1,
         minRowSpan: 1,

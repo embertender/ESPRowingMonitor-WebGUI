@@ -20,12 +20,13 @@ import { MetricComponent } from "../metric/metric.component";
     styles: [
         `
             mat-icon {
-                width: 1.1em;
-                height: 1.1em;
-                font-size: 1.1em;
                 position: absolute;
-                top: 0.3em;
-                right: 0.2em;
+                top: var(--metric-pad);
+                right: var(--metric-pad);
+                width: calc(var(--metric-label-size) * 1.25);
+                height: calc(var(--metric-label-size) * 1.25);
+                color: var(--mat-sys-on-surface-variant);
+                font-size: calc(var(--metric-label-size) * 1.25);
             }
         `,
     ],

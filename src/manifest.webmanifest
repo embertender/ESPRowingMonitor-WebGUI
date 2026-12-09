@@ -1,8 +1,8 @@
 {
     "name": "ESP Rowing Monitor",
     "short_name": "ESPRM",
-    "theme_color": "#006d44",
-    "background_color": "#fafafa",
+    "theme_color": "#ffffff",
+    "background_color": "#ffffff",
     "display": "fullscreen",
     "description": "A Web Gui for ESP Rowing Monitor",
     "scope": "./",

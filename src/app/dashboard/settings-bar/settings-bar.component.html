@@ -1,27 +1,60 @@
 <mat-toolbar>
-    <div class="flex-row items-center justify-center">
-        <div class="flex-row justify-center">
-            <mat-icon class="battery-level" matTooltipShowDelay="1000" [matTooltip]="batteryLevel() + '%'">{{
-                batteryLevel() | batteryLevel
-            }}</mat-icon>
-        </div>
-        <button matTooltipShowDelay="1000" matTooltip="Logbook" (click)="openLogbook()" mat-icon-button>
-            <mat-icon>sports_score</mat-icon>
-        </button>
-        <app-open-settings-button></app-open-settings-button>
+    <div class="status">
+        <span class="title">ESP Rowing Monitor</span>
+        <app-connect-erg-button [serviceName]="bleServiceShortName()"></app-connect-erg-button>
+        @if (ergConnectionStatus().status === "connected") {
+            <span class="battery" matTooltipShowDelay="1000" [matTooltip]="'Battery ' + batteryLevel() + '%'">
+                <mat-icon class="battery-level">{{ batteryLevel() | batteryLevel }}</mat-icon>
+                <span class="battery-text">{{ batteryLevel() }}%</span>
+            </span>
+        }
+        <app-connect-heart-rate-button></app-connect-heart-rate-button>
+    </div>
+
+    <div class="clock">
+        <span class="time-of-day">{{ timeOfDay() | date: "HH:mm" }}</span>
+        @if (sessionState() === "running") {
+            <span class="session-state recording" role="status">
+                <span class="dot" aria-hidden="true"></span>
+                <span class="state-text">Recording</span>
+            </span>
+        }
+        @if (sessionState() === "paused") {
+            <span class="session-state paused" role="status">
+                <mat-icon aria-hidden="true">pause</mat-icon>
+                <span class="state-text">Paused</span>
+            </span>
+        }
+    </div>
+
+    <div class="actions">
         @if (sessionState() !== "running" && sessionState() !== "paused") {
-            <button matTooltipShowDelay="1000" matTooltip="Start" (click)="startSession()" mat-icon-button>
-                <mat-icon>play_circle</mat-icon>
+            <button
+                class="primary-action"
+                matTooltipShowDelay="1000"
+                matTooltip="Start"
+                (click)="startSession()"
+                mat-flat-button
+            >
+                <mat-icon>play_arrow</mat-icon>
+                <span class="action-label">Start</span>
             </button>
         }
         @if (sessionState() === "paused") {
-            <button matTooltipShowDelay="1000" matTooltip="Resume" (click)="startSession()" mat-icon-button>
-                <mat-icon>play_circle</mat-icon>
+            <button
+                class="primary-action"
+                matTooltipShowDelay="1000"
+                matTooltip="Resume"
+                (click)="startSession()"
+                mat-flat-button
+            >
+                <mat-icon>play_arrow</mat-icon>
+                <span class="action-label">Resume</span>
             </button>
         }
         @if (sessionState() === "running") {
             <button matTooltipShowDelay="1000" matTooltip="Pause" (click)="pauseSession()" mat-icon-button>
-                <mat-icon>pause_circle</mat-icon>
+                <mat-icon>pause</mat-icon>
             </button>
             <button matTooltipShowDelay="1000" matTooltip="Lap" (click)="addLap()" mat-icon-button>
                 <mat-icon>laps</mat-icon>
@@ -29,19 +62,13 @@
         }
         @if (sessionState() === "running" || sessionState() === "paused") {
             <button matTooltipShowDelay="1000" matTooltip="Stop" (click)="stopSession()" mat-icon-button>
-                <mat-icon>stop_circle</mat-icon>
+                <mat-icon>stop</mat-icon>
             </button>
         }
-        <app-connect-heart-rate-button></app-connect-heart-rate-button>
-        <app-connect-erg-button></app-connect-erg-button>
-        <span>{{
-            ergConnectionStatus().status !== "connected"
-                ? ""
-                : BleServiceNames[BleServiceFlag[settings().generalSettings.bleServiceFlag]]
-        }}</span>
+        <span class="divider" aria-hidden="true"></span>
+        <button matTooltipShowDelay="1000" matTooltip="Logbook" (click)="openLogbook()" mat-icon-button>
+            <mat-icon>sports_score</mat-icon>
+        </button>
+        <app-open-settings-button></app-open-settings-button>
     </div>
-    <span class="time-of-day">
-        {{ timeOfDay() | date: "HH:mm" }}
-    </span>
-    <span class="title">ESP Rowing Monitor</span>
 </mat-toolbar>

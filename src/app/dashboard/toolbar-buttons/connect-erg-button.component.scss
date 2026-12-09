@@ -1,15 +1,3 @@
-.blink {
-    animation: blink 2s infinite both;
-}
+@use "status-pill";
 
-@keyframes blink {
-    0%,
-    50%,
-    100% {
-        opacity: 1;
-    }
-    25%,
-    75% {
-        opacity: 0;
-    }
-}
+@include status-pill.status-pill();

@@ -8,6 +8,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { MatIconHarness } from "@angular/material/icon/testing";
 import { MatToolbarHarness } from "@angular/material/toolbar/testing";
 import { MatTooltipHarness } from "@angular/material/tooltip/testing";
+import { By } from "@angular/platform-browser";
 import { BehaviorSubject, of } from "rxjs";
 import { map } from "rxjs/operators";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,6 +34,7 @@ import { IntervalsIcuService } from "../../../common/services/intervals-icu.serv
 import { MetricsService } from "../../../common/services/metrics.service";
 import { SessionManagerService } from "../../../common/services/session-manager.service";
 import { UtilsService } from "../../../common/services/utils.service";
+import { ConnectErgButtonComponent } from "../toolbar-buttons/connect-erg-button.component";
 
 import { SettingsBarComponent } from "./settings-bar.component";
 
@@ -212,17 +214,28 @@ describe("SettingsBarComponent", (): void => {
         loader = TestbedHarnessEnvironment.loader(fixture);
     });
 
+    const connectErgometer = async (deviceName: string = "Test Connected Device"): Promise<void> => {
+        ergConnectionStatusSubject.next({ status: "connected", deviceName });
+        await fixture.whenStable();
+    };
+
+    const getBatteryTooltipText = async (): Promise<string> => {
+        const tooltipHarness = await loader.getHarness(MatTooltipHarness.with({ selector: ".battery" }));
+        await tooltipHarness.show();
+
+        return tooltipHarness.getTooltipText();
+    };
+
+    const ergButtonServiceName = (): string | undefined =>
+        fixture.debugElement.query(By.directive(ConnectErgButtonComponent)).componentInstance.serviceName();
+
     describe("as part of component creation", (): void => {
         it("should create the component", (): void => {
             expect(component).toBeTruthy();
         });
 
-        it("should initialize BleServiceFlag property", (): void => {
-            expect(component.BleServiceFlag).toBe(BleServiceFlag);
-        });
-
-        it("should initialize BleServiceNames property", (): void => {
-            expect(component.BleServiceNames).toBeDefined();
+        it("should derive the short BLE service name from the settings", (): void => {
+            expect(component.bleServiceShortName()).toBe("FTMS");
         });
 
         it("should initialize batteryLevel signal", (): void => {
@@ -250,22 +263,24 @@ describe("SettingsBarComponent", (): void => {
             expect(toolbarHarness).toBeTruthy();
         });
 
-        it("should render battery level icon", async (): Promise<void> => {
+        it("should not render the battery level while the ergometer is disconnected", (): void => {
+            expect(fixture.nativeElement.querySelector(".battery")).toBeNull();
+        });
+
+        it("should render battery level icon and percentage when connected", async (): Promise<void> => {
+            batteryLevelSubject.next(64);
+            await connectErgometer();
+
             const batteryIcon = fixture.nativeElement.querySelector(".battery-level");
             expect(batteryIcon).toBeTruthy();
             expect(batteryIcon.tagName.toLowerCase()).toBe("mat-icon");
+            expect(fixture.nativeElement.querySelector(".battery-text").textContent.trim()).toBe("64%");
         });
 
         it("should display battery level tooltip", async (): Promise<void> => {
-            const batteryIcon = fixture.nativeElement.querySelector(".battery-level");
-            expect(batteryIcon).toBeTruthy();
+            await connectErgometer();
 
-            const tooltipHarness = await loader.getHarness(
-                MatTooltipHarness.with({ selector: ".battery-level" }),
-            );
-            await tooltipHarness.show();
-            const tooltipText = await tooltipHarness.getTooltipText();
-            expect(tooltipText).toBe("0%");
+            expect(await getBatteryTooltipText()).toBe("Battery 0%");
         });
 
         it("should render logbook button", async (): Promise<void> => {
@@ -290,7 +305,7 @@ describe("SettingsBarComponent", (): void => {
             const startButton = await Promise.all(
                 buttons.map(async (btn: MatButtonHarness): Promise<boolean> => {
                     try {
-                        await btn.getHarness(MatIconHarness.with({ name: "play_circle" }));
+                        await btn.getHarness(MatIconHarness.with({ name: "play_arrow" }));
 
                         return true;
                     } catch {
@@ -310,7 +325,7 @@ describe("SettingsBarComponent", (): void => {
             const stopButton = await Promise.all(
                 buttons.map(async (btn: MatButtonHarness): Promise<boolean> => {
                     try {
-                        await btn.getHarness(MatIconHarness.with({ name: "stop_circle" }));
+                        await btn.getHarness(MatIconHarness.with({ name: "stop" }));
 
                         return true;
                     } catch {
@@ -350,36 +365,67 @@ describe("SettingsBarComponent", (): void => {
             expect(titleSpan.textContent.trim()).toBe("ESP Rowing Monitor");
         });
 
-        describe("with connected ergometer", (): void => {
-            beforeEach((): void => {
-                ergConnectionStatusSubject.next({
-                    status: "connected",
-                    deviceName: "Test Connected Device",
-                });
+        it("should pass the short BLE service name to the ergometer status pill", async (): Promise<void> => {
+            await fixture.whenStable();
+
+            expect(ergButtonServiceName()).toBe("FTMS");
+        });
+
+        describe("session state indicator", (): void => {
+            it("should not show a session state when stopped", (): void => {
+                expect(fixture.nativeElement.querySelector(".session-state")).toBeNull();
             });
 
-            it("should display BLE service name", async (): Promise<void> => {
+            it("should show the recording indicator when running", async (): Promise<void> => {
+                mockSessionState.set("running");
                 await fixture.whenStable();
-                const serviceNameText = fixture.nativeElement.textContent;
-                expect(serviceNameText).toContain("Fitness Machine");
+
+                const state = fixture.nativeElement.querySelector(".session-state.recording");
+                expect(state).toBeTruthy();
+                expect(state.textContent).toContain("Recording");
+                expect(state.getAttribute("role")).toBe("status");
+            });
+
+            it("should show the paused indicator when paused", async (): Promise<void> => {
+                mockSessionState.set("paused");
+                await fixture.whenStable();
+
+                const state = fixture.nativeElement.querySelector(".session-state.paused");
+                expect(state).toBeTruthy();
+                expect(state.textContent).toContain("Paused");
             });
         });
 
-        describe("with disconnected ergometer", (): void => {
-            beforeEach((): void => {
-                ergConnectionStatusSubject.next({
-                    status: "disconnected",
-                    deviceName: undefined,
-                });
+        describe("primary action", (): void => {
+            it("should label the start button when stopped", async (): Promise<void> => {
+                await fixture.whenStable();
+
+                const button = fixture.nativeElement.querySelector("button.primary-action");
+                expect(button.textContent).toContain("Start");
             });
 
-            it("should not display BLE service name", (): void => {
-                const spans = fixture.nativeElement.querySelectorAll("span");
-                const hasEmptyServiceSpan = Array.from(spans as NodeListOf<HTMLElement>).some(
-                    (span: HTMLElement): boolean => span.textContent?.trim() === "",
-                );
+            it("should show a resume button when paused", async (): Promise<void> => {
+                vi.spyOn(component, "startSession");
+                mockSessionState.set("paused");
+                await fixture.whenStable();
 
-                expect(hasEmptyServiceSpan).toBe(true);
+                const button = await loader.getHarness(MatButtonHarness.with({ text: /Resume/ }));
+                await button.click();
+
+                expect(component.startSession).toHaveBeenCalled();
+            });
+
+            it("should show a pause button instead of start when running", async (): Promise<void> => {
+                vi.spyOn(component, "pauseSession");
+                mockSessionState.set("running");
+                await fixture.whenStable();
+
+                expect(fixture.nativeElement.querySelector("button.primary-action")).toBeNull();
+
+                const button = await loader.getHarness(MatButtonHarness.with({ text: "pause" }));
+                await button.click();
+
+                expect(component.pauseSession).toHaveBeenCalled();
             });
         });
     });
@@ -394,18 +440,14 @@ describe("SettingsBarComponent", (): void => {
 
         it("should display updated battery percentage in tooltip", async (): Promise<void> => {
             batteryLevelSubject.next(42);
+            await connectErgometer();
 
-            const tooltipHarness = await loader.getHarness(
-                MatTooltipHarness.with({ selector: ".battery-level" }),
-            );
-            await tooltipHarness.show();
-            const tooltipText = await tooltipHarness.getTooltipText();
-            expect(tooltipText).toBe("42%");
+            expect(await getBatteryTooltipText()).toBe("Battery 42%");
         });
 
         it("should update battery icon via pipe", async (): Promise<void> => {
             batteryLevelSubject.next(25);
-            await fixture.whenStable();
+            await connectErgometer();
 
             const batteryIcon = fixture.nativeElement.querySelector(".battery-level");
             expect(batteryIcon.textContent?.trim()).toBeTruthy();
@@ -424,26 +466,17 @@ describe("SettingsBarComponent", (): void => {
             expect(component.ergConnectionStatus()).toEqual(newStatus);
         });
 
-        it("should show BLE service name when connected", async (): Promise<void> => {
-            ergConnectionStatusSubject.next({
-                status: "connected",
-                deviceName: "Connected Device",
-            });
-            await fixture.whenStable();
+        it("should hide the battery level again when disconnected", async (): Promise<void> => {
+            await connectErgometer();
+            expect(fixture.nativeElement.querySelector(".battery")).toBeTruthy();
 
-            const textContent = fixture.nativeElement.textContent;
-            expect(textContent).toContain("Fitness Machine");
-        });
-
-        it("should hide BLE service name when disconnected", (): void => {
             ergConnectionStatusSubject.next({
                 status: "disconnected",
                 deviceName: undefined,
             });
+            await fixture.whenStable();
 
-            const spans = fixture.nativeElement.querySelectorAll("span");
-            const lastSpan = spans[spans.length - 3];
-            expect(lastSpan.textContent?.trim()).toBe("");
+            expect(fixture.nativeElement.querySelector(".battery")).toBeNull();
         });
     });
 
@@ -453,14 +486,9 @@ describe("SettingsBarComponent", (): void => {
         });
 
         it("should update BLE service name display when settings change", async (): Promise<void> => {
-            ergConnectionStatusSubject.next({
-                status: "connected",
-                deviceName: "Connected Device",
-            });
-            await fixture.whenStable();
+            await connectErgometer("Connected Device");
 
-            let textContent = fixture.nativeElement.textContent;
-            expect(textContent).toContain("Fitness Machine");
+            expect(ergButtonServiceName()).toBe("FTMS");
 
             const updatedSettings = {
                 ...mockRowerSettings,
@@ -471,7 +499,7 @@ describe("SettingsBarComponent", (): void => {
             };
             mockRowerSettingsSignal.set(updatedSettings);
             await fixture.whenStable();
-            expect(fixture.nativeElement.textContent).toContain("Cycling Power");
+            expect(ergButtonServiceName()).toBe("CPS");
         });
     });
 
@@ -680,7 +708,7 @@ describe("SettingsBarComponent", (): void => {
             it("should trigger startSession method", async (): Promise<void> => {
                 vi.spyOn(component, "startSession");
 
-                const button = await loader.getHarness(MatButtonHarness.with({ text: "play_circle" }));
+                const button = await loader.getHarness(MatButtonHarness.with({ text: /play_arrow/ }));
                 expect(button).not.toBeNull();
 
                 await button.click();
@@ -688,7 +716,7 @@ describe("SettingsBarComponent", (): void => {
             });
 
             it("should have correct tooltip", async (): Promise<void> => {
-                const button = await loader.getHarness(MatButtonHarness.with({ text: "play_circle" }));
+                const button = await loader.getHarness(MatButtonHarness.with({ text: /play_arrow/ }));
                 expect(button).not.toBeNull();
 
                 const tooltip = await button.host();
@@ -706,7 +734,7 @@ describe("SettingsBarComponent", (): void => {
             it("should trigger stopSession method", async (): Promise<void> => {
                 vi.spyOn(component, "stopSession");
 
-                const button = await loader.getHarness(MatButtonHarness.with({ text: "stop_circle" }));
+                const button = await loader.getHarness(MatButtonHarness.with({ text: "stop" }));
                 expect(button).not.toBeNull();
 
                 await button.click();
@@ -714,7 +742,7 @@ describe("SettingsBarComponent", (): void => {
             });
 
             it("should have correct tooltip", async (): Promise<void> => {
-                const button = await loader.getHarness(MatButtonHarness.with({ text: "stop_circle" }));
+                const button = await loader.getHarness(MatButtonHarness.with({ text: "stop" }));
                 expect(button).not.toBeNull();
 
                 const tooltip = await button.host();
@@ -760,19 +788,17 @@ describe("SettingsBarComponent", (): void => {
         describe("battery level icon interaction", (): void => {
             it("should show battery percentage on hover", async (): Promise<void> => {
                 batteryLevelSubject.next(73);
+                await connectErgometer();
 
-                const tooltipHarness = await loader.getHarness(
-                    MatTooltipHarness.with({ selector: ".battery-level" }),
-                );
-                await tooltipHarness.show();
-                const tooltipText = await tooltipHarness.getTooltipText();
-                expect(tooltipText).toBe("73%");
+                expect(await getBatteryTooltipText()).toBe("Battery 73%");
             });
 
-            it("should have correct tooltip delay", (): void => {
-                const batteryIcon = fixture.nativeElement.querySelector(".battery-level");
-                expect(batteryIcon).toBeTruthy();
-                expect(batteryIcon.getAttribute("mattooltipshowdelay")).toBe("1000");
+            it("should have correct tooltip delay", async (): Promise<void> => {
+                await connectErgometer();
+
+                const battery = fixture.nativeElement.querySelector(".battery");
+                expect(battery).toBeTruthy();
+                expect(battery.getAttribute("mattooltipshowdelay")).toBe("1000");
             });
         });
     });
@@ -789,7 +815,7 @@ describe("SettingsBarComponent", (): void => {
 
                 expect(component.batteryLevel()).toBe(50);
                 expect(component.ergConnectionStatus().status).toBe("connected");
-                expect(fixture.nativeElement.textContent).toContain("Fitness Machine");
+                expect(fixture.nativeElement.querySelector(".battery-text").textContent.trim()).toBe("50%");
             });
 
             it("should maintain correct template state", async (): Promise<void> => {
@@ -798,16 +824,10 @@ describe("SettingsBarComponent", (): void => {
                     status: "connecting",
                     deviceName: "Connecting Device",
                 });
+                await fixture.whenStable();
 
-                const tooltipHarness = await loader.getHarness(
-                    MatTooltipHarness.with({ selector: ".battery-level" }),
-                );
-                await tooltipHarness.show();
-                const tooltipText = await tooltipHarness.getTooltipText();
-                expect(tooltipText).toBe("25%");
-
-                const serviceText = fixture.nativeElement.textContent;
-                expect(serviceText).not.toContain("Fitness Machine");
+                expect(component.batteryLevel()).toBe(25);
+                expect(fixture.nativeElement.querySelector(".battery")).toBeNull();
             });
         });
 
@@ -847,7 +867,8 @@ describe("SettingsBarComponent", (): void => {
                 });
                 await fixture.whenStable();
 
-                expect(fixture.nativeElement.textContent).toContain("Fitness Machine");
+                expect(fixture.nativeElement.querySelector(".battery")).toBeTruthy();
+                expect(ergButtonServiceName()).toBe("FTMS");
             });
 
             it("should handle empty session summaries", (): void => {
@@ -867,25 +888,17 @@ describe("SettingsBarComponent", (): void => {
         describe("extreme values", (): void => {
             it("should handle zero battery level", async (): Promise<void> => {
                 batteryLevelSubject.next(0);
+                await connectErgometer();
 
-                const tooltipHarness = await loader.getHarness(
-                    MatTooltipHarness.with({ selector: ".battery-level" }),
-                );
-                await tooltipHarness.show();
-                const tooltipText = await tooltipHarness.getTooltipText();
-                expect(tooltipText).toBe("0%");
+                expect(await getBatteryTooltipText()).toBe("Battery 0%");
                 expect(component.batteryLevel()).toBe(0);
             });
 
             it("should handle maximum battery level", async (): Promise<void> => {
                 batteryLevelSubject.next(100);
+                await connectErgometer();
 
-                const tooltipHarness = await loader.getHarness(
-                    MatTooltipHarness.with({ selector: ".battery-level" }),
-                );
-                await tooltipHarness.show();
-                const tooltipText = await tooltipHarness.getTooltipText();
-                expect(tooltipText).toBe("100%");
+                expect(await getBatteryTooltipText()).toBe("Battery 100%");
                 expect(component.batteryLevel()).toBe(100);
             });
 

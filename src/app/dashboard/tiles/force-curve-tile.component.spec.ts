@@ -162,86 +162,85 @@ describe("ForceCurveTileComponent", (): void => {
     });
 
     describe("showPeakInTitle signal behavior", (): void => {
-        it("should show Force Curve title when no data", async (): Promise<void> => {
+        const withPeakInTitle = (showPeakForceInTitle: boolean): IDisplayConfig => ({
+            ...mockInitialDisplayConfig,
+            forceCurve: { ...mockInitialDisplayConfig.forceCurve, showPeakForceInTitle },
+        });
+        const headerText = (selector: string): string | undefined =>
+            fixture.nativeElement.querySelector(`.label ${selector}`)?.textContent.trim();
+
+        it("should never draw a title inside the chart", (): void => {
+            expect(component.forceChartOptions().plugins?.legend?.display).toBe(false);
+        });
+
+        it("should show the tile title and no peak when there is no data", async (): Promise<void> => {
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, handleForces: [] });
-            fixture.componentRef.setInput("displayConfig", {
-                ...mockInitialDisplayConfig,
-                forceCurve: { ...mockInitialDisplayConfig.forceCurve, showPeakForceInTitle: true },
-            });
+            fixture.componentRef.setInput("displayConfig", withPeakInTitle(true));
             await fixture.whenStable();
 
-            expect(component.forceChartOptions().plugins?.legend?.title?.display).toBe(true);
-            expect(component.forceChartOptions().plugins?.legend?.title?.text).toBe("Force Curve");
+            expect(headerText(".title")).toBe("Force Curve");
+            expect(component.peakLabel()).toBeUndefined();
+            expect(headerText(".peak")).toBeUndefined();
             expect(component.forceChartOptions().plugins?.datalabels?.display).toBe(false);
         });
 
-        it("should show peak value in title when showPeakInTitle is true with data", async (): Promise<void> => {
-            fixture.componentRef.setInput("displayConfig", {
-                ...mockInitialDisplayConfig,
-                forceCurve: { ...mockInitialDisplayConfig.forceCurve, showPeakForceInTitle: true },
+        it("should show the peak in the header when showPeakInTitle is true with data", async (): Promise<void> => {
+            fixture.componentRef.setInput("displayConfig", withPeakInTitle(true));
+            fixture.componentRef.setInput("rowingData", {
+                ...mockInitialMetrics,
+                handleForces: [10, 20, 15, 25.4, 5],
             });
+            await fixture.whenStable();
+
+            expect(headerText(".title")).toBe("Force Curve");
+            expect(headerText(".peak")).toBe("Peak 25 N");
+            expect(component.forceChartOptions().plugins?.datalabels?.display).toBe(false);
+        });
+
+        it("should label the peak on the curve instead when showPeakInTitle is false with data", async (): Promise<void> => {
+            fixture.componentRef.setInput("displayConfig", withPeakInTitle(false));
             fixture.componentRef.setInput("rowingData", {
                 ...mockInitialMetrics,
                 handleForces: [10, 20, 15, 25, 5],
             });
             await fixture.whenStable();
 
-            expect(component.forceChartOptions().plugins?.legend?.title?.display).toBe(true);
-            expect(component.forceChartOptions().plugins?.legend?.title?.text).toBe("Peak: 25N");
-            expect(component.forceChartOptions().plugins?.datalabels?.display).toBe(false);
-        });
-
-        it("should hide legend title and show datalabel when showPeakInTitle is false with data", async (): Promise<void> => {
-            fixture.componentRef.setInput("displayConfig", {
-                ...mockInitialDisplayConfig,
-                forceCurve: { ...mockInitialDisplayConfig.forceCurve, showPeakForceInTitle: false },
-            });
-            fixture.componentRef.setInput("rowingData", {
-                ...mockInitialMetrics,
-                handleForces: [10, 20, 15, 25, 5],
-            });
-            await fixture.whenStable();
-
-            expect(component.forceChartOptions().plugins?.legend?.title?.display).toBe(false);
-
-            const display = component.forceChartOptions().plugins?.datalabels?.display;
-            expect(typeof display).toBe("function");
-        });
-
-        it("should always show Force Curve title when no data regardless of showPeakInTitle", async (): Promise<void> => {
-            fixture.componentRef.setInput("displayConfig", {
-                ...mockInitialDisplayConfig,
-                forceCurve: { ...mockInitialDisplayConfig.forceCurve, showPeakForceInTitle: false },
-            });
-            fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, handleForces: [] });
-            await fixture.whenStable();
-
-            expect(component.forceChartOptions().plugins?.legend?.title?.display).toBe(true);
-            expect(component.forceChartOptions().plugins?.legend?.title?.text).toBe("Force Curve");
-            expect(component.forceChartOptions().plugins?.datalabels?.display).toBe(false);
-        });
-
-        it("should update chart options when showPeakInTitle changes", async (): Promise<void> => {
-            fixture.componentRef.setInput("rowingData", {
-                ...mockInitialMetrics,
-                handleForces: [10, 20, 15, 25, 5],
-            });
-
-            fixture.componentRef.setInput("displayConfig", {
-                ...mockInitialDisplayConfig,
-                forceCurve: { ...mockInitialDisplayConfig.forceCurve, showPeakForceInTitle: true },
-            });
-            await fixture.whenStable();
-            expect(component.forceChartOptions().plugins?.legend?.title?.display).toBe(true);
-            expect(component.forceChartOptions().plugins?.datalabels?.display).toBe(false);
-
-            fixture.componentRef.setInput("displayConfig", {
-                ...mockInitialDisplayConfig,
-                forceCurve: { ...mockInitialDisplayConfig.forceCurve, showPeakForceInTitle: false },
-            });
-            await fixture.whenStable();
-            expect(component.forceChartOptions().plugins?.legend?.title?.display).toBe(false);
+            expect(headerText(".peak")).toBeUndefined();
             expect(typeof component.forceChartOptions().plugins?.datalabels?.display).toBe("function");
+        });
+
+        it("should show neither header peak nor curve label without data regardless of showPeakInTitle", async (): Promise<void> => {
+            fixture.componentRef.setInput("displayConfig", withPeakInTitle(false));
+            fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, handleForces: [] });
+            await fixture.whenStable();
+
+            expect(headerText(".title")).toBe("Force Curve");
+            expect(headerText(".peak")).toBeUndefined();
+            expect(component.forceChartOptions().plugins?.datalabels?.display).toBe(false);
+        });
+
+        it("should move the peak between header and curve when showPeakInTitle changes", async (): Promise<void> => {
+            fixture.componentRef.setInput("rowingData", {
+                ...mockInitialMetrics,
+                handleForces: [10, 20, 15, 25, 5],
+            });
+            fixture.componentRef.setInput("displayConfig", withPeakInTitle(true));
+            await fixture.whenStable();
+
+            expect(headerText(".peak")).toBe("Peak 25 N");
+            expect(component.forceChartOptions().plugins?.datalabels?.display).toBe(false);
+
+            fixture.componentRef.setInput("displayConfig", withPeakInTitle(false));
+            await fixture.whenStable();
+
+            expect(headerText(".peak")).toBeUndefined();
+            expect(typeof component.forceChartOptions().plugins?.datalabels?.display).toBe("function");
+        });
+
+        it("should render the tile icon in the header", async (): Promise<void> => {
+            await fixture.whenStable();
+
+            expect(headerText("mat-icon")).toBe("show_chart");
         });
     });
 
@@ -514,10 +513,9 @@ describe("ForceCurveTileComponent", (): void => {
     });
 
     describe("theme colors", (): void => {
-        it("should use the emphasised theme text color for the title and peak label", (): void => {
+        it("should use the emphasised theme text color for the peak label", (): void => {
             const options = component.forceChartOptions();
 
-            expect(options.plugins?.legend?.title?.color).toBe(lightChartColors.text);
             expect(options.plugins?.datalabels?.color).toBe(lightChartColors.text);
         });
 
@@ -535,7 +533,6 @@ describe("ForceCurveTileComponent", (): void => {
 
             expect(dataset.borderColor).toBe(darkChartColors.primary);
             expect(dataset.backgroundColor).toBe(darkChartColors.primaryFill);
-            expect(options.plugins?.legend?.title?.color).toBe(darkChartColors.text);
             expect(options.plugins?.datalabels?.color).toBe(darkChartColors.text);
         });
     });
@@ -650,10 +647,10 @@ describe("ForceCurveTileComponent", (): void => {
                 });
                 await fixture.whenStable();
 
-                expect(component.forceChartOptions().plugins?.legend?.title?.text).toBe("Force Curve (A)");
+                expect(component.headerTitle()).toBe("Force Curve (A)");
             });
 
-            it("should append '(B)' to the peak title when side is B with force data", async (): Promise<void> => {
+            it("should append '(B)' to the header title when side is B with force data", async (): Promise<void> => {
                 fixture.componentRef.setInput("deviceName", kayakDeviceName);
                 fixture.componentRef.setInput("rowingData", {
                     ...mockInitialMetrics,
@@ -669,7 +666,8 @@ describe("ForceCurveTileComponent", (): void => {
                 });
                 await fixture.whenStable();
 
-                expect(component.forceChartOptions().plugins?.legend?.title?.text).toBe("Peak: 200N (B)");
+                expect(component.headerTitle()).toBe("Force Curve (B)");
+                expect(component.peakLabel()).toBe("Peak 200 N");
             });
         });
 
@@ -694,7 +692,7 @@ describe("ForceCurveTileComponent", (): void => {
                 });
                 await fixture.whenStable();
 
-                expect(component.forceChartOptions().plugins?.legend?.title?.text).toBe("Force Curve");
+                expect(component.headerTitle()).toBe("Force Curve");
             });
         });
 

@@ -132,7 +132,7 @@ describe("ConnectHeartRateButtonComponent", (): void => {
             it("and heart rate monitor mode is off should not render button", (): void => {
                 configSubject.next(withHeartRateMode("off"));
 
-                const button = fixture.nativeElement.querySelector("button[mat-icon-button]");
+                const button = fixture.nativeElement.querySelector("button.status-pill");
                 expect(button).toBeNull();
             });
 
@@ -144,13 +144,44 @@ describe("ConnectHeartRateButtonComponent", (): void => {
                 });
 
                 it("should render button element", (): void => {
-                    const button = fixture.nativeElement.querySelector("button[mat-icon-button]");
+                    const button = fixture.nativeElement.querySelector("button.status-pill");
                     expect(button).toBeTruthy();
                 });
 
                 it("should render mat-icon element", (): void => {
                     const icon = fixture.nativeElement.querySelector("button mat-icon");
                     expect(icon).toBeTruthy();
+                });
+
+                describe("status pill", (): void => {
+                    const pillText = (): string =>
+                        fixture.nativeElement.querySelector(".pill-text")?.textContent.trim() ?? "";
+                    const pill = (): HTMLElement => fixture.nativeElement.querySelector("button.status-pill");
+
+                    it("should label the pill and stay untinted when disconnected", (): void => {
+                        expect(pillText()).toBe("Heart rate");
+                        expect(pill().classList).not.toContain("connected");
+                    });
+
+                    it("should show progress text while searching and connecting", async (): Promise<void> => {
+                        hrConnectionStatusSubject.next({ status: "searching", deviceName: undefined });
+                        await fixture.whenStable();
+
+                        expect(pillText()).toBe("Searching…");
+
+                        hrConnectionStatusSubject.next({ status: "connecting", deviceName: undefined });
+                        await fixture.whenStable();
+
+                        expect(pillText()).toBe("Connecting…");
+                    });
+
+                    it("should use tonal styling and the device name as accessible name when connected", async (): Promise<void> => {
+                        hrConnectionStatusSubject.next({ status: "connected", deviceName: "HRM Pro" });
+                        await fixture.whenStable();
+
+                        expect(pill().classList).toContain("connected");
+                        expect(pill().getAttribute("aria-label")).toBe("HRM Pro");
+                    });
                 });
 
                 describe("with disconnected status", (): void => {
@@ -349,13 +380,13 @@ describe("ConnectHeartRateButtonComponent", (): void => {
                 configSubject.next(withHeartRateMode("ant"));
                 await fixture.whenStable();
 
-                let button = fixture.nativeElement.querySelector("button[mat-icon-button]");
+                let button = fixture.nativeElement.querySelector("button.status-pill");
                 expect(button).toBeTruthy();
 
                 configSubject.next(withHeartRateMode("off"));
                 await fixture.whenStable();
 
-                button = fixture.nativeElement.querySelector("button[mat-icon-button]");
+                button = fixture.nativeElement.querySelector("button.status-pill");
                 expect(button).toBeNull();
             });
 
@@ -369,13 +400,13 @@ describe("ConnectHeartRateButtonComponent", (): void => {
 
                 configSubject.next(withHeartRateMode("off"));
 
-                let button = fixture.nativeElement.querySelector("button[mat-icon-button]");
+                let button = fixture.nativeElement.querySelector("button.status-pill");
                 expect(button).toBeNull();
 
                 configSubject.next(withHeartRateMode("ant"));
                 await fixture.whenStable();
 
-                button = fixture.nativeElement.querySelector("button[mat-icon-button]");
+                button = fixture.nativeElement.querySelector("button.status-pill");
                 expect(button).toBeTruthy();
             });
         });

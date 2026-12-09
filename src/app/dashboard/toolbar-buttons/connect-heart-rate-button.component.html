@@ -1,17 +1,18 @@
 @if (isBleAvailable) {
     @if (heartRateMonitorMode() !== "off") {
         <button
+            mat-button
+            class="status-pill"
+            [class.connected]="hrConnectionStatus().status === 'connected'"
             matTooltipShowDelay="1000"
-            [matTooltip]="
-                hrConnectionStatus().deviceName ??
-                (hrConnectionStatus().status === 'searching' ? 'Searching' : 'Connect HRM')
-            "
+            [matTooltip]="tooltip()"
+            [attr.aria-label]="tooltip()"
             (click)="heartRateMonitorDiscovery()"
-            mat-icon-button
         >
-            <mat-icon [class]="hrConnectionStatus().status === 'connecting' ? 'blink' : ''">{{
+            <mat-icon [class.blink]="hrConnectionStatus().status === 'connecting'">{{
                 hrConnectionStatus().status === "disconnected" ? "favorite" : "ecg_heart"
             }}</mat-icon>
+            <span class="pill-text">{{ statusText() }}</span>
         </button>
     }
 }

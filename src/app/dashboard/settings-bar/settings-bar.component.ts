@@ -1,14 +1,14 @@
 import { DatePipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, DestroyRef, Signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, Signal } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
-import { MatIconButton } from "@angular/material/button";
+import { MatButton, MatIconButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatIcon } from "@angular/material/icon";
 import { MatToolbar } from "@angular/material/toolbar";
 import { MatTooltip } from "@angular/material/tooltip";
 import { combineLatest, interval, map, take } from "rxjs";
 
-import { BleServiceFlag, BleServiceNames } from "../../../common/ble.interfaces";
+import { BleServiceFlag } from "../../../common/ble.interfaces";
 import {
     IErgConnectionStatus,
     ILogbookDialogData,
@@ -39,6 +39,7 @@ import { OpenSettingsButtonComponent } from "../toolbar-buttons/open-settings-bu
         MatIcon,
         MatTooltip,
         MatIconButton,
+        MatButton,
         DatePipe,
         BatteryLevelPipe,
         ConnectErgButtonComponent,
@@ -47,9 +48,6 @@ import { OpenSettingsButtonComponent } from "../toolbar-buttons/open-settings-bu
     ],
 })
 export class SettingsBarComponent {
-    readonly BleServiceFlag: typeof BleServiceFlag = BleServiceFlag;
-    readonly BleServiceNames: typeof BleServiceNames = BleServiceNames;
-
     readonly batteryLevel: Signal<number> = toSignal(
         this.ergGenericDataService.streamMonitorBatteryLevel$(),
         {
@@ -66,6 +64,10 @@ export class SettingsBarComponent {
 
     readonly sessionState: Signal<SessionState> = this.sessionManager.sessionState;
     readonly settings: Signal<IRowerSettings> = this.ergSettingsService.rowerSettings;
+    /** Active BLE profile as a short label, e.g. "CPS" for Cycling Power. */
+    readonly bleServiceShortName: Signal<string | undefined> = computed((): string | undefined =>
+        BleServiceFlag[this.settings().generalSettings.bleServiceFlag]?.replace("Service", "").toUpperCase(),
+    );
     readonly timeOfDay: Signal<number> = toSignal(interval(1000).pipe(map((): number => Date.now())), {
         initialValue: Date.now(),
     });

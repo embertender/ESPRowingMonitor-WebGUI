@@ -29,7 +29,7 @@ export const withAlpha = (rgb: string, alpha: number): string => {
 
 const PREFERS_DARK_QUERY = "(prefers-color-scheme: dark)";
 
-// Fallbacks mirror the light/dark system roles of the palettes in theme.scss
+// fallbacks mirror the light/dark system roles of the palettes in theme.scss
 const FALLBACK_LIGHT_COLORS: IChartThemeColors = {
     text: "rgb(23, 29, 25)",
     mutedText: "rgb(62, 73, 65)",
@@ -100,7 +100,10 @@ export class ThemeService {
 
         const toolbarColor = this.resolveCssColor("--app-toolbar-background");
         if (toolbarColor !== undefined) {
-            this.document.querySelector('meta[name="theme-color"]')?.setAttribute("content", toolbarColor);
+            // index.html has one tag per OS scheme for before boot; the user's choice may differ from the OS
+            this.document.querySelectorAll('meta[name="theme-color"]').forEach((meta: Element): void => {
+                meta.setAttribute("content", toolbarColor);
+            });
         }
     }
 

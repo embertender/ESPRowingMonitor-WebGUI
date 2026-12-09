@@ -1,11 +1,35 @@
+@use "@angular/material" as mat;
+
+$gap: 8px;
+
+:host {
+    // Flat, tonal tiles: no shadow, tile surface one step above the page
+    @include mat.card-overrides(
+        (
+            filled-container-color: var(--mat-sys-surface-container),
+            filled-container-shape: 16px,
+            filled-container-elevation: none,
+        )
+    );
+}
+
 .dashboard {
     grid-template-columns: repeat(var(--dashboard-cols, 4), minmax(0, 1fr));
     grid-template-rows: repeat(var(--dashboard-rows, 3), minmax(0, 1fr));
-    gap: 0.25em;
-    height: calc(100% - 64px - 0.35em);
-    margin: 0.15em;
+    gap: $gap;
+    height: calc(100% - 64px - 2 * $gap);
+    margin: $gap;
 
     @media (max-width: 599px), (max-height: 399px) {
-        height: calc(100% - 56px - 0.35em);
+        height: calc(100% - 56px - 2 * $gap);
+    }
+
+    .tile {
+        transition: opacity 300ms ease;
+    }
+
+    // Paused: dim the metrics so the state is obvious from a distance
+    &.paused .tile {
+        opacity: 0.55;
     }
 }

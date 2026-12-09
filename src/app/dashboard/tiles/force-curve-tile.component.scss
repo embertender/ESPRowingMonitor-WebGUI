@@ -1,0 +1,31 @@
+@use "../tile";
+
+:host {
+    display: block;
+    height: 100%;
+}
+
+mat-card {
+    @include tile.card();
+
+    display: flex;
+    flex-direction: column;
+}
+
+.label {
+    @include tile.label();
+
+    .peak {
+        margin-left: auto;
+        padding-left: 0.5em;
+        color: var(--mat-sys-on-surface);
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.chart {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    padding: calc(var(--metric-pad) / 2) var(--metric-pad) var(--metric-pad);
+}

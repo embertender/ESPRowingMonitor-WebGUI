@@ -713,6 +713,26 @@ describe("DashboardComponent", (): void => {
         });
     });
 
+    describe("paused state", (): void => {
+        it("should mark the tile grid as paused only while the session is paused", (): void => {
+            fixture.detectChanges();
+            const grid: HTMLElement = fixture.nativeElement.querySelector(".dashboard");
+
+            expect(grid.classList).not.toContain("paused");
+
+            mockSessionState.set("paused");
+            fixture.detectChanges();
+
+            expect(component.isPaused()).toBe(true);
+            expect(grid.classList).toContain("paused");
+
+            mockSessionState.set("running");
+            fixture.detectChanges();
+
+            expect(grid.classList).not.toContain("paused");
+        });
+    });
+
     describe("as part of template rendering", (): void => {
         it("should render tiles based on layout config", (): void => {
             fixture.detectChanges();
@@ -802,13 +822,19 @@ describe("DashboardComponent", (): void => {
             expect(inputs?.icon).toBe("speed");
         });
 
-        it("should contain label and rowingData but no icon for a tile without icon", (): void => {
+        it("should contain label, icon and rowingData for drag factor tile", (): void => {
             const inputs = component.tileEntries().get("dragFactor")?.inputs;
 
-            expect(Object.keys(inputs ?? {}).sort()).toEqual(["label", "rowingData"]);
+            expect(Object.keys(inputs ?? {}).sort()).toEqual(["icon", "label", "rowingData"]);
             expect(inputs?.rowingData).toBe(component.rowingData());
             expect(inputs?.label).toBe("Drag Factor");
-            expect(inputs?.icon).toBeUndefined();
+            expect(inputs?.icon).toBe("air");
+        });
+
+        it("should give every tile an icon so tile headers are consistent", (): void => {
+            DASHBOARD_TILE_DEFINITIONS.forEach((definition: DashboardTileDefinition): void => {
+                expect(definition.icon, definition.id).toBeTruthy();
+            });
         });
 
         it("should contain label, icon, rowingData and displayConfig for distance tile", (): void => {

@@ -1,15 +1,19 @@
 @if (isBleAvailable) {
     <button
+        mat-button
+        class="status-pill"
+        [class.connected]="ergConnectionStatus().status === 'connected'"
         matTooltipShowDelay="1000"
-        [matTooltip]="
-            ergConnectionStatus().deviceName ??
-            (ergConnectionStatus().status === 'searching' ? 'Searching' : 'Connect ESPRM')
-        "
+        [matTooltip]="tooltip()"
+        [attr.aria-label]="tooltip()"
         (click)="ergoMonitorDiscovery()"
-        mat-icon-button
     >
-        <mat-icon [class]="ergConnectionStatus().status === 'connecting' ? 'blink' : ''">{{
+        <mat-icon [class.blink]="ergConnectionStatus().status === 'connecting'">{{
             BleConnectionStatusIcons[ergConnectionStatus().status]
         }}</mat-icon>
+        <span class="pill-text">{{ statusText() }}</span>
+        @if (ergConnectionStatus().status === "connected" && serviceName()) {
+            <span class="pill-detail">{{ serviceName() }}</span>
+        }
     </button>
 }

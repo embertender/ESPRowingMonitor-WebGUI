@@ -1,6 +1,11 @@
 <app-settings-bar></app-settings-bar>
 @let entries = tileEntries();
-<div class="grid dashboard" [style.--dashboard-cols]="gridColumns()" [style.--dashboard-rows]="gridRows()">
+<div
+    class="grid dashboard"
+    [class.paused]="isPaused()"
+    [style.--dashboard-cols]="gridColumns()"
+    [style.--dashboard-rows]="gridRows()"
+>
     @for (tile of layoutTiles(); track tile.id) {
         @let entry = entries.get(tile.id);
         <div

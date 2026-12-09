@@ -1,55 +1,75 @@
-mat-card {
-    container-type: size;
+@use "../tile";
+
+:host {
+    display: block;
     height: 100%;
+}
+
+mat-card {
+    @include tile.card();
+
+    --metric-value-height: calc(100cqh - 2 * var(--metric-pad) - 1.6 * var(--metric-label-size));
+    --metric-value-width: calc((100cqw - 2 * var(--metric-pad)) * 0.94);
 }
 
 .metric {
-    padding: 0.1em;
-    font-size: min(clamp(1.2rem, 70cqmin, 30rem), clamp(1.2rem, 25cqmax, 30rem), clamp(1.2rem, 25cqi, 30rem));
-    align-items: center;
-    gap: min(16px, 0.15em);
-
-    @container (min-aspect-ratio: 2/1) {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-evenly;
-        gap: 0.2em;
-
-        font-size: min(clamp(2rem, 70cqmin, 30rem), clamp(1.2rem, 21cqmax, 30rem));
-    }
-}
-
-mat-icon {
+    display: flex;
+    flex-direction: column;
     height: 100%;
-    width: 100%;
-    text-align: center;
-
-    font-size: 0.6em;
-
-    @container (min-aspect-ratio: 2/1) {
-        height: auto;
-        width: auto;
-    }
 }
 
-.title {
-    text-align: center;
+.label {
+    @include tile.label();
+}
 
-    font-size: 0.4em;
+.value-area {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 0 var(--metric-pad) var(--metric-pad);
 }
 
 .value {
     display: flex;
     align-items: baseline;
-    flex-wrap: nowrap;
-    text-align: center;
+    // keep in sync with UNIT_GAP_EM in metric.component.ts
+    gap: 0.12em;
+    color: var(--mat-sys-on-surface);
+    font-size: min(
+        calc(var(--metric-value-height) * 0.85),
+        calc(var(--metric-value-width) / var(--metric-inline-width, 4))
+    );
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    white-space: nowrap;
 
-    > span:first-child {
-        font-size: var(--metric-value-font-size, 100%);
+    // no reading yet: "--" in proportional (narrow) dashes, smaller and muted
+    &.placeholder .number {
+        color: var(--mat-sys-outline);
+        font-size: 0.7em;
+        font-variant-numeric: normal;
     }
 
     .unit {
-        padding-left: 0.2em;
-        font-size: 50%;
+        color: var(--mat-sys-on-surface-variant);
+        // keep in sync with UNIT_SCALE in metric.component.ts
+        font-size: 0.42em;
+        font-weight: 500;
+        letter-spacing: 0;
+    }
+
+    // Tall, narrow tiles (e.g. three columns in portrait): stack the unit under the value so the
+    // number can use the full tile width
+    @container (aspect-ratio < 0.8) {
+        flex-direction: column;
+        align-items: center;
+        gap: 0.08em;
+        font-size: min(
+            calc(var(--metric-value-height) * 0.62),
+            calc(var(--metric-value-width) / var(--metric-stacked-width, 3))
+        );
     }
 }

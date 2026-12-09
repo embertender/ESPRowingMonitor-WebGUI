@@ -12,8 +12,8 @@ html {
 
     // App level tokens that differ by more than the Material light/dark palettes do
     --app-background: var(--mat-sys-surface-container-lowest);
-    --app-toolbar-background: light-dark(var(--mat-sys-primary), var(--mat-sys-surface-container));
-    --app-toolbar-foreground: light-dark(var(--mat-sys-on-primary), var(--mat-sys-on-surface));
+    --app-toolbar-background: var(--app-background);
+    --app-toolbar-foreground: var(--mat-sys-on-surface);
 
     @include mat.theme(
         (

@@ -123,6 +123,62 @@ describe("ConnectErgButtonComponent", (): void => {
                 expect(iconHarness).toBeTruthy();
             });
 
+            describe("status pill", (): void => {
+                const pillText = (): string =>
+                    fixture.nativeElement.querySelector(".pill-text")?.textContent.trim() ?? "";
+                const pill = (): HTMLElement => fixture.nativeElement.querySelector("button.status-pill");
+                const pillDetail = (): HTMLElement | null =>
+                    fixture.nativeElement.querySelector(".pill-detail");
+
+                it("should invite to connect when disconnected", async (): Promise<void> => {
+                    ergConnectionStatusSubject.next({ status: "disconnected", deviceName: undefined });
+                    await fixture.whenStable();
+
+                    expect(pillText()).toBe("Connect");
+                    expect(pill().classList).not.toContain("connected");
+                });
+
+                it("should show progress text while searching and connecting", async (): Promise<void> => {
+                    ergConnectionStatusSubject.next({ status: "searching", deviceName: undefined });
+                    await fixture.whenStable();
+
+                    expect(pillText()).toBe("Searching…");
+
+                    ergConnectionStatusSubject.next({ status: "connecting", deviceName: undefined });
+                    await fixture.whenStable();
+
+                    expect(pillText()).toBe("Connecting…");
+                });
+
+                it("should show the device name with tonal styling when connected", async (): Promise<void> => {
+                    ergConnectionStatusSubject.next({ status: "connected", deviceName: "Test Device" });
+                    await fixture.whenStable();
+
+                    expect(pillText()).toBe("Test Device");
+                    expect(pill().classList).toContain("connected");
+                });
+
+                it("should show the BLE profile next to the device name only when connected", async (): Promise<void> => {
+                    fixture.componentRef.setInput("serviceName", "CPS");
+                    ergConnectionStatusSubject.next({ status: "disconnected", deviceName: undefined });
+                    await fixture.whenStable();
+
+                    expect(pillDetail()).toBeNull();
+
+                    ergConnectionStatusSubject.next({ status: "connected", deviceName: "Test Device" });
+                    await fixture.whenStable();
+
+                    expect(pillDetail()?.textContent.trim()).toBe("CPS");
+                });
+
+                it("should expose the tooltip as accessible name", async (): Promise<void> => {
+                    ergConnectionStatusSubject.next({ status: "connected", deviceName: "Test Device" });
+                    await fixture.whenStable();
+
+                    expect(pill().getAttribute("aria-label")).toBe("Test Device");
+                });
+            });
+
             describe("with disconnected status", (): void => {
                 beforeEach((): void => {
                     ergConnectionStatusSubject.next({ status: "disconnected", deviceName: undefined });

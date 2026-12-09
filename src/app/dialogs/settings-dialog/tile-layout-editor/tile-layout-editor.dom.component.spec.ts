@@ -130,6 +130,13 @@ describe("TileLayoutEditorComponent DOM contract", (): void => {
         });
 
         it("should not contain mat-icon when definition has empty icon", (): void => {
+            // every registry tile has an icon, so strip it from one definition for this case
+            Object.defineProperty(component, "TILE_DEFINITIONS", {
+                value: DASHBOARD_TILE_DEFINITIONS.map(
+                    (definition: DashboardTileDefinition): DashboardTileDefinition =>
+                        definition.id === "totalStrokes" ? { ...definition, icon: undefined } : definition,
+                ),
+            });
             fixture.componentRef.setInput("layout", {
                 tiles: [
                     {

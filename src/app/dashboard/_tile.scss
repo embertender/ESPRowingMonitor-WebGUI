@@ -1,0 +1,45 @@
+// Shared anatomy of dashboard tiles (metric tiles and the force curve tile).
+
+/// Apply on the tile's card: makes it the size container and defines the tile scale.
+/// Labels and padding scale with the viewport (not the tile) so they match across tiles of different spans;
+/// values scale with the tile through container units, which resolve against this card in every descendant
+/// because custom properties are substituted where they are used.
+@mixin card() {
+    --metric-pad: clamp(6px, 0.6vw + 0.5vh, 16px);
+    --metric-label-size: clamp(11px, 0.8vw + 0.7vh, 20px);
+
+    position: relative;
+    height: 100%;
+    box-sizing: border-box;
+    container-type: size;
+    overflow: hidden;
+}
+
+/// The small uppercase "icon + title" row at the top of a tile.
+@mixin label() {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4em;
+    padding: var(--metric-pad) var(--metric-pad) 0;
+    overflow: hidden;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: var(--metric-label-size);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.25;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    mat-icon {
+        flex: none;
+        width: 1.2em;
+        height: 1.2em;
+        font-size: 1.2em;
+    }
+
+    .title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}

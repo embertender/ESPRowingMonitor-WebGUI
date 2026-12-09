@@ -187,6 +187,21 @@ describe("ThemeService", (): void => {
 
             expect(themeColorMeta.content).toBe("rgb(1, 2, 3)");
         });
+
+        it("should update every theme-color tag, including the per-scheme ones from index.html", (): void => {
+            const darkSchemeMeta = document.createElement("meta");
+            darkSchemeMeta.name = "theme-color";
+            darkSchemeMeta.media = "(prefers-color-scheme: dark)";
+            darkSchemeMeta.content = "initial";
+            document.head.appendChild(darkSchemeMeta);
+            document.documentElement.style.setProperty("--app-toolbar-background", "rgb(4, 5, 6)");
+
+            createService("light", false);
+
+            expect(themeColorMeta.content).toBe("rgb(4, 5, 6)");
+            expect(darkSchemeMeta.content).toBe("rgb(4, 5, 6)");
+            darkSchemeMeta.remove();
+        });
     });
 });
 

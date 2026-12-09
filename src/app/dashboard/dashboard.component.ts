@@ -101,6 +101,9 @@ interface ScreenOrientationWithLock extends ScreenOrientation {
 })
 export class DashboardComponent implements AfterViewInit, OnDestroy {
     readonly elapseTime: Signal<number> = this.sessionManager.elapsedTime;
+    readonly isPaused: Signal<boolean> = computed(
+        (): boolean => this.sessionManager.sessionState() === "paused",
+    );
     readonly heartRateData: Signal<IHeartRate | undefined> = toSignal(this.metricsService.heartRateData$, {
         requireSync: true,
     });

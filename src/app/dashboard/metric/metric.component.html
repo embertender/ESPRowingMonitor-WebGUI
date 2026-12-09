@@ -1,18 +1,21 @@
-<mat-card class="justify-center">
+<mat-card appearance="filled">
     <ng-content></ng-content>
-    <div class="flex-col justify-center metric">
-        @if (icon() === undefined) {
-            <span class="title">
-                {{ title() }}
-            </span>
-        }
-        @if (icon()) {
-            <mat-icon matTooltipPosition="above" matTooltipShowDelay="1000" [matTooltip]="title() ?? ''">{{
-                icon()
-            }}</mat-icon>
-        }
-        <div class="value">
-            <span> {{ value() }} </span> <span class="unit"> {{ unit() }} </span>
+    <div class="metric">
+        <div class="label">
+            @if (icon(); as icon) {
+                <mat-icon aria-hidden="true">{{ icon }}</mat-icon>
+            }
+            @if (title(); as title) {
+                <span class="title">{{ title }}</span>
+            }
+        </div>
+        <div class="value-area">
+            <div class="value" [class.placeholder]="isPlaceholder()">
+                <span class="number">{{ value() }}</span>
+                @if (unit()) {
+                    <span class="unit">{{ unit() }}</span>
+                }
+            </div>
         </div>
     </div>
 </mat-card>

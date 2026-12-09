@@ -9,6 +9,7 @@ import {
     viewChild,
 } from "@angular/core";
 import { MatCard } from "@angular/material/card";
+import { MatIcon } from "@angular/material/icon";
 import {
     CategoryScale,
     ChartConfiguration,
@@ -33,34 +34,29 @@ import { isKayakErgometer } from "../../../common/utils/utility.functions";
 @Component({
     selector: "app-force-curve-tile",
     template: `
-        <mat-card>
-            <canvas
-                baseChart
-                height="100"
-                [data]="handleForcesChart()"
-                [options]="forceChartOptions()"
-                type="line"
-            ></canvas>
+        <mat-card appearance="filled">
+            <div class="label">
+                @if (icon(); as icon) {
+                    <mat-icon aria-hidden="true">{{ icon }}</mat-icon>
+                }
+                <span class="title">{{ headerTitle() }}</span>
+                @if (peakLabel(); as peakLabel) {
+                    <span class="peak">{{ peakLabel }}</span>
+                }
+            </div>
+            <div class="chart">
+                <canvas
+                    baseChart
+                    [data]="handleForcesChart()"
+                    [options]="forceChartOptions()"
+                    type="line"
+                ></canvas>
+            </div>
         </mat-card>
     `,
-    styles: [
-        `
-            :host {
-                display: block;
-                height: 100%;
-            }
-
-            mat-card {
-                height: 100%;
-            }
-
-            canvas {
-                padding: 0.4em;
-            }
-        `,
-    ],
+    styleUrls: ["./force-curve-tile.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [MatCard, BaseChartDirective],
+    imports: [MatCard, MatIcon, BaseChartDirective],
     providers: [
         provideCharts({
             registerables: [
@@ -105,25 +101,36 @@ export class ForceCurveTileComponent {
         (): boolean => this.displayConfig().forceCurve.showAxisLabels,
     );
 
+    /** Tile title, with the kayak stroke side when relevant. */
+    readonly headerTitle: Signal<string> = computed((): string => {
+        const side = this.strokeSide();
+
+        return side !== undefined ? `${this.label()} (${side})` : this.label();
+    });
+
+    /** Peak force of the last stroke for the tile header; undefined when hidden or there is no data. */
+    readonly peakLabel: Signal<string | undefined> = computed((): string | undefined => {
+        const handleForcesData = this.handleForces();
+
+        return this.showPeakInTitle() && handleForcesData.length > 0
+            ? `Peak ${Math.round(Math.max(...handleForcesData))} N`
+            : undefined;
+    });
+
     readonly forceChartOptions: Signal<ChartOptions<"line">> = computed((): ChartOptions<"line"> => {
         const shouldShowPeakInTitle = this.showPeakInTitle();
         const handleForcesData = this.handleForces();
         const shouldShowGridLines = this.showGridLines();
         const shouldShowAxisLabels = this.showAxisLabels();
-        const tileLabel = this.label();
-        const side = this.strokeSide();
-        const sideLabel = side !== undefined ? ` (${side})` : "";
         const textColor = this.themeService.chartColors().text;
 
         if (
-            this._forceChartOptions.plugins?.legend?.title === undefined ||
             this._forceChartOptions.plugins?.datalabels === undefined ||
             this._forceChartOptions.scales?.y === undefined
         ) {
             return { ...this._forceChartOptions };
         }
 
-        this._forceChartOptions.plugins.legend.title.color = textColor;
         this._forceChartOptions.plugins.datalabels.color = textColor;
         this._forceChartOptions.scales.y.grid = {
             display: shouldShowGridLines,
@@ -135,22 +142,14 @@ export class ForceCurveTileComponent {
             display: shouldShowAxisLabels,
         };
 
-        if (handleForcesData.length === 0) {
-            this._forceChartOptions.plugins.legend.title.display = true;
-            this._forceChartOptions.plugins.legend.title.text = `${tileLabel}${sideLabel}`;
-            this._forceChartOptions.plugins.datalabels.display = false;
-
-            return { ...this._forceChartOptions };
-        }
-
-        this._forceChartOptions.plugins.legend.title.display = shouldShowPeakInTitle;
-        this._forceChartOptions.plugins.legend.title.text = `Peak: ${Math.round(Math.max(...handleForcesData))}N${sideLabel}`;
-        this._forceChartOptions.plugins.datalabels.display = shouldShowPeakInTitle
-            ? false
-            : (ctx: Context): boolean =>
-                  Math.max(
-                      ...(ctx.dataset.data as Array<Point>).map((point: Point): number => point.y ?? 0),
-                  ) === (ctx.dataset.data[ctx.dataIndex] as Point).y;
+        // the peak is shown in the tile header when enabled, otherwise as a label on the curve
+        this._forceChartOptions.plugins.datalabels.display =
+            handleForcesData.length === 0 || shouldShowPeakInTitle
+                ? false
+                : (ctx: Context): boolean =>
+                      Math.max(
+                          ...(ctx.dataset.data as Array<Point>).map((point: Point): number => point.y ?? 0),
+                      ) === (ctx.dataset.data[ctx.dataIndex] as Point).y;
 
         return { ...this._forceChartOptions };
     });
@@ -189,20 +188,7 @@ export class ForceCurveTileComponent {
                 },
             },
             legend: {
-                title: {
-                    display: true,
-                    text: "Force Curve",
-                    font: {
-                        size: 32,
-                    },
-                    padding: {},
-                },
-                labels: {
-                    boxWidth: 0,
-                    font: {
-                        size: 0,
-                    },
-                },
+                display: false,
             },
         },
         scales: {
