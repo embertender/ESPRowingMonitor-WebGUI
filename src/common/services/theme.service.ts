@@ -1,6 +1,6 @@
 import { MediaMatcher } from "@angular/cdk/layout";
 import { DOCUMENT } from "@angular/common";
-import { Inject, Injectable, signal, Signal, WritableSignal } from "@angular/core";
+import { inject, Injectable, signal, Signal, WritableSignal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { combineLatest, distinctUntilChanged, fromEvent, map, Observable, startWith } from "rxjs";
 
@@ -64,11 +64,13 @@ export class ThemeService {
 
     private readonly _isDarkMode: WritableSignal<boolean> = signal(false);
     private readonly _chartColors: WritableSignal<IChartThemeColors> = signal(FALLBACK_LIGHT_COLORS);
+    // inject() instead of an @Inject() parameter decorator: tools/tsconfig.json compiles this file without
+    // experimentalDecorators (via common.interfaces -> dashboard tiles), where parameter decorators are invalid
+    private readonly document: Document = inject(DOCUMENT);
 
     constructor(
         private configManager: ConfigManagerService,
         private mediaMatcher: MediaMatcher,
-        @Inject(DOCUMENT) private document: Document,
     ) {
         this.isDarkMode = this._isDarkMode.asReadonly();
         this.chartColors = this._chartColors.asReadonly();

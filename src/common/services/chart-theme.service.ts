@@ -1,5 +1,5 @@
 import { DOCUMENT } from "@angular/common";
-import { effect, Inject, Injectable } from "@angular/core";
+import { effect, inject, Injectable } from "@angular/core";
 import { Chart } from "chart.js";
 
 import { IChartThemeColors, ThemeService } from "./theme.service";
@@ -13,10 +13,11 @@ import { IChartThemeColors, ThemeService } from "./theme.service";
     providedIn: "root",
 })
 export class ChartThemeService {
-    constructor(
-        private themeService: ThemeService,
-        @Inject(DOCUMENT) private document: Document,
-    ) {
+    // inject() instead of an @Inject() parameter decorator: tools/tsconfig.json compiles this file without
+    // experimentalDecorators (via common.interfaces -> dashboard tiles), where parameter decorators are invalid
+    private readonly document: Document = inject(DOCUMENT);
+
+    constructor(private themeService: ThemeService) {
         this.applyFontFamily();
 
         effect((): void => {
