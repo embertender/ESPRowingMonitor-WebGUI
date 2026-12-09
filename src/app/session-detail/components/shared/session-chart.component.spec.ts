@@ -69,7 +69,7 @@ describe("SessionChartComponent", (): void => {
 
             expect(options.responsive).toBe(true);
             expect(options.animation).toBe(false);
-            expect(options.elements?.line?.borderWidth).toBe(1);
+            expect(options.elements?.line?.borderWidth).toBe(1.5);
             expect(options.elements?.point?.radius).toBe(0);
         });
 
@@ -90,15 +90,21 @@ describe("SessionChartComponent", (): void => {
             });
         });
 
-        it("should disable gridlines by default", (): void => {
+        it("should show only horizontal gridlines by default", (): void => {
             const options = component.mergedOptions();
 
             expect(options.scales?.x?.grid).toEqual({
                 display: false,
             });
-            expect(options.scales?.y?.grid).toEqual({
-                display: false,
-            });
+            expect(options.scales?.y?.grid?.display).not.toBe(false);
+            expect((options.scales?.y as Record<string, unknown>)?.border).toEqual({ display: false });
+        });
+
+        it("should show tooltips with point style swatches", (): void => {
+            const tooltip = component.mergedOptions().plugins?.tooltip;
+
+            expect(tooltip?.usePointStyle).toBe(true);
+            expect(tooltip?.mode).toBe("index");
         });
 
         it("should use data bounds on the X-axis to prevent whitespace beyond data range", (): void => {

@@ -1,12 +1,34 @@
-import { DebugElement } from "@angular/core";
+import { DebugElement, signal, WritableSignal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { IChartThemeColors, ThemeService } from "../../../../common/services/theme.service";
+import {
+    DARK_SERIES_COLORS,
+    hexWithAlpha,
+    LIGHT_SERIES_COLORS,
+} from "../../../../common/utils/chart-palette";
 import { ISessionAnalysis } from "../../models/session-analysis.interfaces";
 import { SessionChartComponent } from "../shared/session-chart.component";
 
 import { SessionSummaryComponent } from "./session-summary.component";
+
+const lightChartColors: IChartThemeColors = {
+    text: "rgb(23, 29, 25)",
+    mutedText: "rgb(62, 73, 65)",
+    grid: "rgb(189, 202, 191)",
+    primary: "rgb(0, 109, 68)",
+    primaryFill: "rgba(0, 109, 68, 0.5)",
+};
+
+const darkChartColors: IChartThemeColors = {
+    text: "rgb(223, 228, 221)",
+    mutedText: "rgb(189, 202, 191)",
+    grid: "rgb(62, 73, 65)",
+    primary: "rgb(118, 218, 163)",
+    primaryFill: "rgba(118, 218, 163, 0.5)",
+};
 
 const createMockAnalysis = (): ISessionAnalysis => ({
     sessionId: 1700000000000,
@@ -164,9 +186,16 @@ describe("SessionSummaryComponent", (): void => {
         return analysis;
     };
 
+    let isDarkMode: WritableSignal<boolean>;
+    let chartColors: WritableSignal<IChartThemeColors>;
+
     beforeEach(async (): Promise<void> => {
+        isDarkMode = signal(false);
+        chartColors = signal(lightChartColors);
+
         await TestBed.configureTestingModule({
             imports: [SessionSummaryComponent],
+            providers: [{ provide: ThemeService, useValue: { isDarkMode, chartColors } }],
         }).compileComponents();
 
         fixture = TestBed.createComponent(SessionSummaryComponent);
@@ -299,10 +328,100 @@ describe("SessionSummaryComponent", (): void => {
         });
 
         it("should render chart headers with color circles", (): void => {
-            const colorCircles = fixture.nativeElement.querySelectorAll(".chart-header span:nth-child(1)");
+            const colorCircles = fixture.nativeElement.querySelectorAll(".chart-header .swatch");
 
             expect(colorCircles.length).toBe(8);
             expect(colorCircles[0].style.backgroundColor).toBeTruthy();
+        });
+
+        describe("colors", (): void => {
+            it("should color each chart with the light palette hue of its metric", (): void => {
+                expect(getChartConfig("Speed")?.color).toBe(LIGHT_SERIES_COLORS.speed);
+                expect(getChartConfig("Stroke Power")?.color).toBe(LIGHT_SERIES_COLORS.power);
+                expect(getChartConfig("Stroke Rate")?.color).toBe(LIGHT_SERIES_COLORS.strokeRate);
+                expect(getChartConfig("Dist/Stroke")?.color).toBe(LIGHT_SERIES_COLORS.distPerStroke);
+                expect(getChartConfig("Drive Length")?.color).toBe(LIGHT_SERIES_COLORS.driveLength);
+                expect(getChartConfig("Peak Force Position")?.color).toBe(
+                    LIGHT_SERIES_COLORS.peakForcePosition,
+                );
+            });
+
+            it("should use the series color for the line and a translucent fill", (): void => {
+                const dataset = getChartConfig("Speed")!.data.datasets[0];
+
+                expect(dataset.borderColor).toBe(LIGHT_SERIES_COLORS.speed);
+                expect(dataset.backgroundColor).toBe(hexWithAlpha(LIGHT_SERIES_COLORS.speed, 0.15));
+            });
+
+            it("should draw the average line in the muted theme text color", (): void => {
+                const averageDataset = getChartConfig("Speed")!.data.datasets[1];
+
+                expect(averageDataset.label).toBe("Average");
+                expect(averageDataset.borderColor).toBe(lightChartColors.mutedText);
+            });
+
+            it("should switch to the dark palette when the theme changes", (): void => {
+                isDarkMode.set(true);
+                chartColors.set(darkChartColors);
+
+                expect(getChartConfig("Speed")?.color).toBe(DARK_SERIES_COLORS.speed);
+                expect(getChartConfig("Stroke Power")!.data.datasets[0].borderColor).toBe(
+                    DARK_SERIES_COLORS.power,
+                );
+                expect(getChartConfig("Speed")!.data.datasets[1].borderColor).toBe(darkChartColors.mutedText);
+            });
+
+            it("should color drive and recovery with their own series colors", (): void => {
+                const datasets = getChartConfig("Drive / Recovery")!.data.datasets;
+
+                expect(datasets[0].borderColor).toBe(LIGHT_SERIES_COLORS.drive);
+                expect(datasets[1].borderColor).toBe(LIGHT_SERIES_COLORS.recovery);
+            });
+
+            it("should keep a metric's color when the heart rate chart is absent", (): void => {
+                const analysis = createMockAnalysis();
+                analysis.statistics.avg.heartRate = undefined;
+                fixture.componentRef.setInput("analysis", analysis);
+
+                expect(getChartConfig("Heart Rate")).toBeNull();
+                expect(getChartConfig("Dist/Stroke")?.color).toBe(LIGHT_SERIES_COLORS.distPerStroke);
+            });
+        });
+
+        describe("header labels", (): void => {
+            it("should state the average of single series charts", (): void => {
+                expect(getChartConfig("Speed")?.headerLabels).toEqual([
+                    { label: "Avg", value: `${(component.stats().avg.speed * 3.6).toFixed(1)} km/h` },
+                ]);
+                expect(getChartConfig("Stroke Power")?.headerLabels).toEqual([
+                    { label: "Avg", value: `${component.stats().avg.strokePower.toFixed(0)} W` },
+                ]);
+            });
+
+            it("should label drive and recovery with their color and average", (): void => {
+                const labels = getChartConfig("Drive / Recovery")!.headerLabels;
+
+                expect(labels.map((item: { label: string }): string => item.label)).toEqual([
+                    "Drive",
+                    "Recovery",
+                ]);
+                expect(labels[0].color).toBe(LIGHT_SERIES_COLORS.drive);
+                expect(labels[1].color).toBe(LIGHT_SERIES_COLORS.recovery);
+                expect(labels[0].value).toMatch(/^\d+\.\d{2} s$/);
+            });
+
+            it("should replace the Chart.js legend of the drive / recovery chart", (): void => {
+                expect(getChartConfig("Drive / Recovery")?.options?.plugins?.legend).toBeUndefined();
+            });
+
+            it("should render the header labels next to the chart title", (): void => {
+                const speedWrapper = getChartWrapperByTitle("Speed");
+                const label = speedWrapper?.querySelector(".header-label");
+
+                expect(label?.textContent).toContain("Avg");
+                expect(label?.querySelector("strong")?.textContent).toContain("km/h");
+                expect(label?.querySelector(".marker.average")).toBeTruthy();
+            });
         });
 
         it("should render chart wrappers for all configured charts", (): void => {

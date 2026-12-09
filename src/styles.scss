@@ -42,6 +42,14 @@ html {
             selected-state-text-color: var(--mat-sys-primary),
         )
     );
+    // flat, tonal cards (dashboard tiles, session analysis): no shadow, one surface step above the page
+    @include mat.card-overrides(
+        (
+            filled-container-color: var(--mat-sys-surface-container),
+            filled-container-shape: 16px,
+            filled-container-elevation: none,
+        )
+    );
     @include mat.toolbar-overrides(
         (
             container-background-color: var(--app-toolbar-background),
@@ -124,6 +132,49 @@ mat-form-field mat-error {
     opacity: 1;
     transform: translateY(0);
     animation: matErrorAnimation 300ms cubic-bezier(0.55, 0, 0.55, 0.2);
+}
+
+// uppercase section label, as on the dashboard tiles
+.section-label {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+// label / value / unit cells of the session analysis cards
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 12px 16px;
+
+    > div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .label,
+    .unit {
+        color: var(--mat-sys-on-surface-variant);
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+
+    .value {
+        display: flex;
+        align-items: baseline;
+        gap: 3px;
+        font-size: 1.25rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .unit {
+        font-weight: 500;
+    }
 }
 
 // Error overlay styles moved from index.html

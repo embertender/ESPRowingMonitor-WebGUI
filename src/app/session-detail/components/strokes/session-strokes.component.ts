@@ -18,21 +18,22 @@ import { MatTooltip } from "@angular/material/tooltip";
 import { ChartData, ChartOptions, ChartTypeRegistry, Point, TooltipItem } from "chart.js";
 import { Context } from "chartjs-plugin-datalabels";
 
+import { IChartThemeColors, ThemeService, withAlpha } from "../../../../common/services/theme.service";
 import { ILap, ISessionStroke } from "../../models/session-analysis.interfaces";
 import { SessionChartComponent } from "../shared/session-chart.component";
 
 import { StrokeInspectorComponent } from "./stroke-inspector.component";
-
-const FORCE_CURVE_COLOR = "#11a9ed";
-const HIGHLIGHT_COLOR = "#ff6b35";
-const PEAK_MARKER_COLOR = "#e53935";
 
 interface IContinuousForceCurveData {
     chartData: ChartData;
     strokeOffsets: Array<number>;
 }
 
-const buildSingleStrokeForceCurve = (stroke: ISessionStroke, chartMaxY: number): ChartData => {
+const buildSingleStrokeForceCurve = (
+    stroke: ISessionStroke,
+    chartMaxY: number,
+    colors: IChartThemeColors,
+): ChartData => {
     const forcePoints = stroke.handleForces.map((force: number, index: number): Point => ({
         x: index,
         y: force,
@@ -46,8 +47,10 @@ const buildSingleStrokeForceCurve = (stroke: ISessionStroke, chartMaxY: number):
         datasets: [
             {
                 data: forcePoints,
-                borderColor: FORCE_CURVE_COLOR,
-                fill: false,
+                borderColor: colors.primary,
+                backgroundColor: withAlpha(colors.primary, 0.15),
+                borderWidth: 2.5,
+                fill: true,
                 label: "Force",
             },
             {
@@ -56,9 +59,9 @@ const buildSingleStrokeForceCurve = (stroke: ISessionStroke, chartMaxY: number):
                     { x: peakIndex, y: stroke.peakForce },
                     { x: peakIndex, y: chartMaxY },
                 ],
-                borderColor: PEAK_MARKER_COLOR,
+                borderColor: colors.mutedText,
                 borderDash: [4, 4],
-                borderWidth: 2,
+                borderWidth: 1.5,
                 pointRadius: 0,
                 fill: false,
                 label: "Peak Position",
@@ -69,15 +72,18 @@ const buildSingleStrokeForceCurve = (stroke: ISessionStroke, chartMaxY: number):
                     offset: 8,
                     formatter: (): string =>
                         `Peak: ${Math.round(stroke.peakForce)}N @ ${Math.round(stroke.peakForcePositionNorm)}%`,
-                    color: PEAK_MARKER_COLOR,
-                    font: { size: 12, weight: "bold" },
+                    color: colors.text,
+                    font: { size: 12, weight: 600 },
                 },
             },
         ],
     };
 };
 
-const buildContinuousForceCurveData = (strokes: Array<ISessionStroke>): IContinuousForceCurveData => {
+const buildContinuousForceCurveData = (
+    strokes: Array<ISessionStroke>,
+    colors: IChartThemeColors,
+): IContinuousForceCurveData => {
     const points: Array<Point> = [];
     const strokeOffsets: Array<number> = [];
     let xOffset = 0;
@@ -95,7 +101,8 @@ const buildContinuousForceCurveData = (strokes: Array<ISessionStroke>): IContinu
             datasets: [
                 {
                     data: points,
-                    borderColor: FORCE_CURVE_COLOR,
+                    // context: the strokes around the selected one recede, the selected one carries the accent
+                    borderColor: withAlpha(colors.mutedText, 0.45),
                     fill: false,
                     label: "Force",
                     parsing: false,
@@ -140,7 +147,11 @@ export class SessionStrokesComponent {
     readonly singleStrokeForceCurve: Signal<ChartData> = computed((): ChartData => {
         const maxForce = computeMaxForce(this.strokes());
 
-        return buildSingleStrokeForceCurve(this.currentStroke(), maxForce * 1.05);
+        return buildSingleStrokeForceCurve(
+            this.currentStroke(),
+            maxForce * 1.05,
+            this.themeService.chartColors(),
+        );
     });
 
     readonly singleStrokeChartOptions: Signal<ChartOptions> = computed((): ChartOptions => {
@@ -178,7 +189,8 @@ export class SessionStrokesComponent {
     });
 
     readonly continuousForceCurve: Signal<IContinuousForceCurveData> = computed(
-        (): IContinuousForceCurveData => buildContinuousForceCurveData(this.strokes()),
+        (): IContinuousForceCurveData =>
+            buildContinuousForceCurveData(this.strokes(), this.themeService.chartColors()),
     );
 
     readonly continuousChartData: Signal<ChartData> = computed((): ChartData => {
@@ -202,8 +214,8 @@ export class SessionStrokesComponent {
                 ...forceCurveData.chartData.datasets,
                 {
                     data: highlightPoints,
-                    borderColor: HIGHLIGHT_COLOR,
-                    borderWidth: 4,
+                    borderColor: this.themeService.chartColors().primary,
+                    borderWidth: 3,
                     fill: false,
                     label: "Current",
                     parsing: false,
@@ -249,7 +261,10 @@ export class SessionStrokesComponent {
     private readonly continuousChart: Signal<SessionChartComponent | undefined> =
         viewChild<SessionChartComponent>("continuousChart");
 
-    constructor(private injector: Injector) {}
+    constructor(
+        private injector: Injector,
+        private readonly themeService: ThemeService,
+    ) {}
 
     onPrevious(): void {
         const index = this.currentStrokeIndex();

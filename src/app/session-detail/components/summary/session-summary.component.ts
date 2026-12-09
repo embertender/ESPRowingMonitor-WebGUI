@@ -14,6 +14,8 @@ import { MatButton } from "@angular/material/button";
 import { MatCard } from "@angular/material/card";
 import { ChartData, ChartOptions, Point } from "chart.js";
 
+import { ThemeService } from "../../../../common/services/theme.service";
+import { ChartSeriesColors, getSeriesColors, hexWithAlpha } from "../../../../common/utils/chart-palette";
 import { SecondsToTimePipe } from "../../../../common/utils/seconds-to-time.pipe";
 import { isKayakErgometer } from "../../../../common/utils/utility.functions";
 import {
@@ -34,6 +36,14 @@ interface IMetricItem {
     unit?: string;
 }
 
+/** A value stated as text next to the chart title, so the chart can be read without telling hues apart. */
+interface IChartHeaderLabel {
+    label: string;
+    value: string;
+    /** Series color for a swatch; undefined for the dashed average marker. */
+    color?: string;
+}
+
 interface IChartConfig {
     title: string;
     color: string;
@@ -41,6 +51,13 @@ interface IChartConfig {
     decimals: number;
     data: ChartData;
     options?: ChartOptions;
+    headerLabels: Array<IChartHeaderLabel>;
+}
+
+interface IChartColors {
+    series: ChartSeriesColors;
+    /** Color of the dashed average line (secondary text ink). */
+    average: string;
 }
 
 interface IAverageDataset {
@@ -50,21 +67,20 @@ interface IAverageDataset {
     label: string;
 }
 
-const CHART_COLORS = {
-    speed: "#11a9ed",
-    power: "#cf23b8",
-    strokeRate: "#ed7e00",
-    heartRate: "#ff0035",
-    distPerStroke: "#7cb5ec",
-    driveLength: "#2dc937",
-    peakForcePositionNorm: "#f5a623",
-    drive: "#11a9ed",
-    recovery: "#ed7e00",
-    average: "#888888",
-};
+const FILL_ALPHA = 0.15;
 
-// 15% opacity in hex
-const FILL_OPACITY = "26";
+const formatValue = (value: number, decimals: number, unit: string): string =>
+    `${value.toFixed(decimals)}${unit === "" ? "" : ` ${unit}`}`;
+
+const averageLabel = (value: number, decimals: number, unit: string): IChartHeaderLabel => ({
+    label: "Avg",
+    value: formatValue(value, decimals, unit),
+});
+
+const average = (values: Array<number>): number =>
+    values.length === 0
+        ? 0
+        : values.reduce((sum: number, value: number): number => sum + value, 0) / values.length;
 
 const buildPoints = <T extends ISessionRecord>(
     strokes: Array<T>,
@@ -75,7 +91,11 @@ const buildPoints = <T extends ISessionRecord>(
         y: valueAccessor(stroke),
     }));
 
-const createAverageDataset = (strokes: Array<ISessionRecord>, averageValue: number): IAverageDataset => ({
+const createAverageDataset = (
+    strokes: Array<ISessionRecord>,
+    averageValue: number,
+    color: string,
+): IAverageDataset => ({
     data:
         strokes.length > 0
             ? [
@@ -83,7 +103,7 @@ const createAverageDataset = (strokes: Array<ISessionRecord>, averageValue: numb
                   { x: strokes[strokes.length - 1].elapsedTime, y: averageValue },
               ]
             : [],
-    borderColor: CHART_COLORS.average,
+    borderColor: color,
     borderDash: [6, 3],
     label: "Average",
 });
@@ -112,21 +132,26 @@ const createYScale = (
 
 const secondsToTimePipe = new SecondsToTimePipe();
 
-const buildSpeedChartConfig = (strokes: Array<ISessionRecord>, stats: ISessionStatistics): IChartConfig => {
+const buildSpeedChartConfig = (
+    strokes: Array<ISessionRecord>,
+    stats: ISessionStatistics,
+    colors: IChartColors,
+): IChartConfig => {
     const speedPoints = buildPoints(strokes, (stroke: ISessionRecord): number => stroke.speed * 3.6);
-    const speedAvg = createAverageDataset(strokes, stats.avg.speed * 3.6);
+    const speedAvg = createAverageDataset(strokes, stats.avg.speed * 3.6, colors.average);
 
     return {
         title: "Speed",
-        color: CHART_COLORS.speed,
+        color: colors.series.speed,
         unit: "km/h",
         decimals: 1,
+        headerLabels: [averageLabel(stats.avg.speed * 3.6, 1, "km/h")],
         data: {
             datasets: [
                 {
                     data: speedPoints,
-                    borderColor: CHART_COLORS.speed,
-                    backgroundColor: CHART_COLORS.speed + FILL_OPACITY,
+                    borderColor: colors.series.speed,
+                    backgroundColor: hexWithAlpha(colors.series.speed, FILL_ALPHA),
                     fill: true,
                     label: "Speed",
                 },
@@ -137,21 +162,26 @@ const buildSpeedChartConfig = (strokes: Array<ISessionRecord>, stats: ISessionSt
     };
 };
 
-const buildPowerChartConfig = (strokes: Array<ISessionRecord>, stats: ISessionStatistics): IChartConfig => {
+const buildPowerChartConfig = (
+    strokes: Array<ISessionRecord>,
+    stats: ISessionStatistics,
+    colors: IChartColors,
+): IChartConfig => {
     const powerPoints = buildPoints(strokes, (stroke: ISessionRecord): number => stroke.avgStrokePower);
-    const powerAvg = createAverageDataset(strokes, stats.avg.strokePower);
+    const powerAvg = createAverageDataset(strokes, stats.avg.strokePower, colors.average);
 
     return {
         title: "Stroke Power",
-        color: CHART_COLORS.power,
+        color: colors.series.power,
         unit: "W",
         decimals: 0,
+        headerLabels: [averageLabel(stats.avg.strokePower, 0, "W")],
         data: {
             datasets: [
                 {
                     data: powerPoints,
-                    borderColor: CHART_COLORS.power,
-                    backgroundColor: CHART_COLORS.power + FILL_OPACITY,
+                    borderColor: colors.series.power,
+                    backgroundColor: hexWithAlpha(colors.series.power, FILL_ALPHA),
                     fill: true,
                     label: "Power",
                 },
@@ -165,20 +195,22 @@ const buildPowerChartConfig = (strokes: Array<ISessionRecord>, stats: ISessionSt
 const buildStrokeRateChartConfig = (
     strokes: Array<ISessionRecord>,
     stats: ISessionStatistics,
+    colors: IChartColors,
 ): IChartConfig => {
     const strokeRatePoints = buildPoints(strokes, (stroke: ISessionRecord): number => stroke.strokeRate);
-    const strokeRateAvg = createAverageDataset(strokes, stats.avg.strokeRate);
+    const strokeRateAvg = createAverageDataset(strokes, stats.avg.strokeRate, colors.average);
 
     return {
         title: "Stroke Rate",
-        color: CHART_COLORS.strokeRate,
+        color: colors.series.strokeRate,
         unit: "spm",
         decimals: 0,
+        headerLabels: [averageLabel(stats.avg.strokeRate, 0, "spm")],
         data: {
             datasets: [
                 {
                     data: strokeRatePoints,
-                    borderColor: CHART_COLORS.strokeRate,
+                    borderColor: colors.series.strokeRate,
                     label: "Stroke Rate",
                 },
                 strokeRateAvg,
@@ -191,6 +223,7 @@ const buildStrokeRateChartConfig = (
 const buildHeartRateChartConfig = (
     strokes: Array<ISessionRecord>,
     averageHeartRate: number,
+    colors: IChartColors,
 ): IChartConfig => {
     const hrPoints = strokes.map((stroke: ISessionRecord): { x: number; y: number } => ({
         x: stroke.elapsedTime,
@@ -200,18 +233,19 @@ const buildHeartRateChartConfig = (
     const hrNonNaNPoints: Array<Point> = hrPoints.filter(
         (point: { x: number; y: number }): boolean => !Number.isNaN(point.y),
     ) as Array<Point>;
-    const hrAvg = createAverageDataset(strokes, averageHeartRate);
+    const hrAvg = createAverageDataset(strokes, averageHeartRate, colors.average);
 
     return {
         title: "Heart Rate",
-        color: CHART_COLORS.heartRate,
+        color: colors.series.heartRate,
         unit: "bpm",
         decimals: 0,
+        headerLabels: [averageLabel(averageHeartRate, 0, "bpm")],
         data: {
             datasets: [
                 {
                     data: hrPoints,
-                    borderColor: CHART_COLORS.heartRate,
+                    borderColor: colors.series.heartRate,
                     label: "Heart Rate",
                 },
                 hrAvg,
@@ -221,7 +255,10 @@ const buildHeartRateChartConfig = (
     };
 };
 
-const buildDistPerStrokeChartConfig = (strokes: Array<ISessionRecord>): IChartConfig => {
+const buildDistPerStrokeChartConfig = (
+    strokes: Array<ISessionRecord>,
+    colors: IChartColors,
+): IChartConfig => {
     const distPerStrokePoints = buildPoints(
         strokes,
         (stroke: ISessionRecord): number => stroke.distPerStroke,
@@ -229,14 +266,21 @@ const buildDistPerStrokeChartConfig = (strokes: Array<ISessionRecord>): IChartCo
 
     return {
         title: "Dist/Stroke",
-        color: CHART_COLORS.distPerStroke,
+        color: colors.series.distPerStroke,
         unit: "m",
         decimals: 1,
+        headerLabels: [
+            averageLabel(
+                average(distPerStrokePoints.map((point: Point): number => point.y as number)),
+                1,
+                "m",
+            ),
+        ],
         data: {
             datasets: [
                 {
                     data: distPerStrokePoints,
-                    borderColor: CHART_COLORS.distPerStroke,
+                    borderColor: colors.series.distPerStroke,
                     showLine: false,
                     label: "Dist/Stroke",
                 },
@@ -252,6 +296,7 @@ const buildDistPerStrokeChartConfig = (strokes: Array<ISessionRecord>): IChartCo
 const buildDriveLengthChartConfig = (
     records: Array<ISessionRecord>,
     strokes: Array<ISessionStroke>,
+    colors: IChartColors,
 ): IChartConfig => {
     const driveLengthMap = new Map<number, number>(
         strokes.map((stroke: ISessionStroke): [number, number] => [stroke.strokeIndex, stroke.driveLength]),
@@ -264,14 +309,25 @@ const buildDriveLengthChartConfig = (
 
     return {
         title: "Drive Length",
-        color: CHART_COLORS.driveLength,
+        color: colors.series.driveLength,
         unit: "m",
         decimals: 2,
+        headerLabels: [
+            averageLabel(
+                average(
+                    strokes
+                        .map((stroke: ISessionStroke): number => stroke.driveLength)
+                        .filter((length: number): boolean => length > 0),
+                ),
+                2,
+                "m",
+            ),
+        ],
         data: {
             datasets: [
                 {
                     data: driveLengthPoints,
-                    borderColor: CHART_COLORS.driveLength,
+                    borderColor: colors.series.driveLength,
                     label: "Drive Length",
                 },
             ],
@@ -293,27 +349,50 @@ const DRIVE_RECOVERY_RANGE = {
     rower: { min: 0.4, max: 3.0 },
 };
 
-const buildDriveRecoveryChartConfig = (strokes: Array<ISessionRecord>, isKayak: boolean): IChartConfig => {
+const buildDriveRecoveryChartConfig = (
+    strokes: Array<ISessionRecord>,
+    isKayak: boolean,
+    colors: IChartColors,
+): IChartConfig => {
     const drivePoints = buildPoints(strokes, (stroke: ISessionRecord): number => stroke.driveDuration);
     const recoveryPoints = buildPoints(strokes, (stroke: ISessionRecord): number => stroke.recoveryDuration);
     const range = isKayak ? DRIVE_RECOVERY_RANGE.kayak : DRIVE_RECOVERY_RANGE.rower;
 
     return {
         title: "Drive / Recovery",
-        color: CHART_COLORS.drive,
+        color: colors.series.drive,
         unit: "s",
         decimals: 2,
+        headerLabels: [
+            {
+                label: "Drive",
+                color: colors.series.drive,
+                value: formatValue(
+                    average(strokes.map((stroke: ISessionRecord): number => stroke.driveDuration)),
+                    2,
+                    "s",
+                ),
+            },
+            {
+                label: "Recovery",
+                color: colors.series.recovery,
+                value: formatValue(
+                    average(strokes.map((stroke: ISessionRecord): number => stroke.recoveryDuration)),
+                    2,
+                    "s",
+                ),
+            },
+        ],
         data: {
             datasets: [
-                { data: drivePoints, borderColor: CHART_COLORS.drive, label: "Drive" },
-                { data: recoveryPoints, borderColor: CHART_COLORS.recovery, label: "Recovery" },
+                { data: drivePoints, borderColor: colors.series.drive, label: "Drive" },
+                { data: recoveryPoints, borderColor: colors.series.recovery, label: "Recovery" },
             ],
         },
         options: {
             scales: {
                 y: { title: { display: true, text: "s" }, min: range.min, max: range.max },
             },
-            plugins: { legend: { display: true } },
         },
     };
 };
@@ -321,23 +400,25 @@ const buildDriveRecoveryChartConfig = (strokes: Array<ISessionRecord>, isKayak: 
 const buildPeakForcePositionChartConfig = (
     strokes: Array<ISessionStroke>,
     stats: ISessionStatistics,
+    colors: IChartColors,
 ): IChartConfig => {
     const positionPoints = buildPoints(
         strokes,
         (stroke: ISessionStroke): number => stroke.peakForcePositionNorm,
     );
-    const positionAvg = createAverageDataset(strokes, stats.avg.peakForcePositionNorm);
+    const positionAvg = createAverageDataset(strokes, stats.avg.peakForcePositionNorm, colors.average);
 
     return {
         title: "Peak Force Position",
-        color: CHART_COLORS.peakForcePositionNorm,
+        color: colors.series.peakForcePosition,
         unit: "%",
         decimals: 0,
+        headerLabels: [averageLabel(stats.avg.peakForcePositionNorm, 0, "%")],
         data: {
             datasets: [
                 {
                     data: positionPoints,
-                    borderColor: CHART_COLORS.peakForcePositionNorm,
+                    borderColor: colors.series.peakForcePosition,
                     showLine: false,
                     label: "Peak Position",
                 },
@@ -461,21 +542,25 @@ export class SessionSummaryComponent {
         const records = this.analysis().records;
         const strokes = this.analysis().strokes;
         const stats = this.stats();
+        const colors: IChartColors = {
+            series: getSeriesColors(this.themeService.isDarkMode()),
+            average: this.themeService.chartColors().mutedText,
+        };
         const configs: Array<IChartConfig> = [
-            buildSpeedChartConfig(records, stats),
-            buildPowerChartConfig(records, stats),
-            buildStrokeRateChartConfig(records, stats),
+            buildSpeedChartConfig(records, stats, colors),
+            buildPowerChartConfig(records, stats, colors),
+            buildStrokeRateChartConfig(records, stats, colors),
         ];
 
         if (this.hasHeartRate()) {
-            configs.push(buildHeartRateChartConfig(records, stats.avg.heartRate as number));
+            configs.push(buildHeartRateChartConfig(records, stats.avg.heartRate as number, colors));
         }
 
         configs.push(
-            buildDistPerStrokeChartConfig(records),
-            buildDriveLengthChartConfig(records, strokes),
-            buildPeakForcePositionChartConfig(strokes, stats),
-            buildDriveRecoveryChartConfig(records, this.isKayakSession()),
+            buildDistPerStrokeChartConfig(records, colors),
+            buildDriveLengthChartConfig(records, strokes, colors),
+            buildPeakForcePositionChartConfig(strokes, stats, colors),
+            buildDriveRecoveryChartConfig(records, this.isKayakSession(), colors),
         );
 
         return configs;
@@ -487,6 +572,8 @@ export class SessionSummaryComponent {
 
     private readonly chartComponents: Signal<ReadonlyArray<SessionChartComponent>> =
         viewChildren(SessionChartComponent);
+
+    constructor(private readonly themeService: ThemeService) {}
 
     onLapSelected(lap: ILap): void {
         this.selectedLap.set(lap);

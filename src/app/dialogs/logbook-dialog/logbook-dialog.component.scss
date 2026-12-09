@@ -1,29 +1,157 @@
 @use "@angular/material" as mat;
 
+@use "../../../flex-layout-mixins.scss" as flex-layout;
+
+:host {
+    @include mat.table-overrides(
+        (
+            background-color: transparent,
+            header-headline-color: var(--mat-sys-on-surface-variant),
+            row-item-outline-color: var(--mat-sys-outline-variant),
+        )
+    );
+
+    display: block;
+}
+
+.session-count,
+.secondary-line,
+.unit,
+.device-name,
+.empty-state {
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.session-count {
+    margin-left: 8px;
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+
 table {
     width: 100%;
+}
 
-    .date {
-        min-width: 115px;
+mat-header-cell {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+mat-header-cell,
+mat-cell {
+    padding: 0 8px;
+
+    &:first-of-type {
+        padding-left: 0;
     }
 
-    .distance {
-        min-width: 135px;
+    &:last-of-type {
+        padding-right: 0;
+    }
+}
+
+mat-cell {
+    white-space: nowrap;
+}
+
+mat-row {
+    min-height: 56px;
+
+    &:hover {
+        background-color: color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent);
+    }
+}
+
+// fixed-width numeric columns, the device name takes the slack
+.date {
+    flex: 1.2 0 104px;
+}
+
+mat-cell.date {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+
+    .primary-line {
+        font-weight: 500;
+    }
+}
+
+.time,
+.stroke-count {
+    flex: 0 0 72px;
+}
+
+.distance,
+.pace {
+    flex: 1 0 88px;
+    gap: 3px;
+}
+
+.unit,
+.secondary-line {
+    font-size: 0.75rem;
+}
+
+.device-name {
+    flex: 1.5 1 120px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+// header and rows must agree on the width: 3 or 4 icon buttons
+.actions {
+    --actions-buttons: 3;
+
+    flex: 0 0 calc(var(--actions-buttons) * var(--mat-icon-button-state-layer-size, 40px));
+    justify-content: flex-end;
+
+    .with-upload & {
+        --actions-buttons: 4;
     }
 
-    .actions {
-        min-width: 170px;
+    button {
+        color: var(--mat-sys-on-surface-variant);
     }
+
+    .delete-button:hover {
+        color: var(--mat-sys-error);
+    }
+}
+
+.empty-state {
+    padding: 32px 0;
+    text-align: center;
 }
 
 mat-progress-bar {
     margin-top: 8px;
 }
 
-.delete-button {
-    @include mat.icon-button-overrides(
-        (
-            icon-color: var(--mat-sys-tertiary),
-        )
-    );
+// phones: keep date, time, distance and the actions
+@include flex-layout.xs {
+    .pace,
+    .stroke-count,
+    .device-name {
+        display: none;
+    }
+
+    .date {
+        flex-basis: 84px;
+    }
+
+    .time {
+        flex-basis: 48px;
+    }
+
+    .distance {
+        flex-basis: 64px;
+    }
+
+    .actions {
+        @include mat.icon-button-density(-2);
+    }
 }

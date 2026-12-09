@@ -1,10 +1,14 @@
-<div>
-    <h2 mat-dialog-title>Log Book</h2>
+<div class="dialog-header">
+    <h2 mat-dialog-title>
+        Logbook
+        <span class="session-count">{{ dataSource.data.length }} sessions</span>
+    </h2>
     <app-dialog-close-button mat-dialog-close></app-dialog-close-button>
 </div>
 <div mat-dialog-content>
     <table
         mat-table
+        [class.with-upload]="hasApiKey"
         [dataSource]="dataSource"
         [trackBy]="trackBySessionId"
         matSort
@@ -13,12 +17,10 @@
         matSortActive="sessionId"
     >
         <ng-container matColumnDef="sessionId">
-            <mat-header-cell justify="center" mat-sort-header *matHeaderCellDef class="date"
-                >Date</mat-header-cell
-            >
-            <mat-cell *matCellDef="let sessionData" class="date flex-col justify-center items-start">
-                <span>{{ sessionData.sessionId | date: "yyyy-MM-dd" }}</span>
-                <span style="font-size: 0.75rem">{{ sessionData.sessionId | date: "HH:mm:ss" }}</span>
+            <mat-header-cell mat-sort-header *matHeaderCellDef class="date">Date</mat-header-cell>
+            <mat-cell *matCellDef="let sessionData" class="date">
+                <span class="primary-line">{{ sessionData.sessionId | date: "d MMM yyyy" }}</span>
+                <span class="secondary-line">{{ sessionData.sessionId | date: "EEE HH:mm" }}</span>
             </mat-cell>
         </ng-container>
         <ng-container matColumnDef="time">
@@ -28,9 +30,23 @@
             </mat-cell>
         </ng-container>
         <ng-container matColumnDef="distance">
-            <mat-header-cell mat-sort-header *matHeaderCellDef class="distance">Distance (m)</mat-header-cell>
+            <mat-header-cell mat-sort-header *matHeaderCellDef class="distance">Distance</mat-header-cell>
             <mat-cell *matCellDef="let sessionData" class="distance">
-                {{ sessionData.distance / 100 }}
+                <span class="number">{{ sessionData.distance / 100 | number: "1.0-0" }}</span>
+                <span class="unit">m</span>
+            </mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="pace">
+            <mat-header-cell *matHeaderCellDef class="pace">Avg Pace</mat-header-cell>
+            <mat-cell *matCellDef="let sessionData" class="pace">
+                @if (sessionData.distance > 0) {
+                    {{
+                        ((sessionData.elapsedTime * 100) / sessionData.distance) * 500 | secondsToTime: "pace"
+                    }}
+                    <span class="unit">/500m</span>
+                } @else {
+                    --
+                }
             </mat-cell>
         </ng-container>
         <ng-container matColumnDef="strokeCount">
@@ -46,15 +62,26 @@
             </mat-cell>
         </ng-container>
         <ng-container matColumnDef="actions">
-            <mat-header-cell *matHeaderCellDef class="actions justify-center">Actions</mat-header-cell>
-            <mat-cell *matCellDef="let sessionData" class="actions justify-center">
-                <button (click)="openSession(sessionData.sessionId)" mat-icon-button>
+            <mat-header-cell *matHeaderCellDef class="actions"
+                ><span class="cdk-visually-hidden">Actions</span></mat-header-cell
+            >
+            <mat-cell *matCellDef="let sessionData" class="actions">
+                <button
+                    (click)="openSession(sessionData.sessionId)"
+                    mat-icon-button
+                    matTooltip="Open analysis"
+                    matTooltipShowDelay="1000"
+                    aria-label="Open analysis"
+                >
                     <mat-icon>bar_chart</mat-icon>
                 </button>
                 <button
                     [matMenuTriggerFor]="menu"
                     [matMenuTriggerData]="{ sessionId: sessionData.sessionId }"
                     mat-icon-button
+                    matTooltip="Export"
+                    matTooltipShowDelay="1000"
+                    aria-label="Export"
                 >
                     <mat-icon>download</mat-icon>
                 </button>
@@ -70,21 +97,33 @@
                         <mat-icon>cloud_upload</mat-icon>
                     </button>
                 }
-                <button class="delete-button" (click)="deleteSession(sessionData.sessionId)" mat-icon-button>
+                <button
+                    class="delete-button"
+                    (click)="deleteSession(sessionData.sessionId)"
+                    mat-icon-button
+                    matTooltip="Delete"
+                    matTooltipShowDelay="1000"
+                    aria-label="Delete"
+                >
                     <mat-icon>delete</mat-icon>
                 </button>
             </mat-cell>
         </ng-container>
-        <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
+        <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></mat-header-row>
         <mat-row *matRowDef="let sessionData; columns: displayedColumns"></mat-row>
     </table>
+    @if (dataSource.data.length === 0) {
+        <p class="empty-state">No sessions yet. Finished sessions show up here.</p>
+    }
 </div>
 
 <div mat-dialog-actions align="start">
-    <button mat-raised-button [disabled]="importExportProgress() !== undefined" (click)="export()">
+    <button mat-stroked-button [disabled]="importExportProgress() !== undefined" (click)="export()">
+        <mat-icon>download</mat-icon>
         Export
     </button>
-    <button mat-raised-button [disabled]="importExportProgress() !== undefined" (click)="fileInput.click()">
+    <button mat-stroked-button [disabled]="importExportProgress() !== undefined" (click)="fileInput.click()">
+        <mat-icon>upload</mat-icon>
         Import
     </button>
     <input #fileInput hidden accept="application/json" type="file" id="file" (change)="import($event)" />

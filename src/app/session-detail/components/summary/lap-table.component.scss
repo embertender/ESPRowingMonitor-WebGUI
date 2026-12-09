@@ -9,7 +9,9 @@
     @include mat.table-overrides(
         (
             background-color: transparent,
-            row-item-container-height: 32px,
+            row-item-container-height: 36px,
+            header-headline-color: var(--mat-sys-on-surface-variant),
+            row-item-outline-color: var(--mat-sys-outline-variant),
         )
     );
 }
@@ -22,7 +24,7 @@ mat-row {
     cursor: pointer;
 
     &:hover {
-        background-color: var(--mat-sys-primary-container);
+        background-color: color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent);
     }
 
     &.selected {
@@ -30,9 +32,16 @@ mat-row {
     }
 }
 
+mat-header-cell {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
 mat-header-cell,
 mat-cell {
-    font-size: 0.8em;
+    font-size: 0.875rem;
     padding: 0 8px;
 
     @include flex-layout.xs {

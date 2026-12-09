@@ -1,17 +1,4 @@
-@use "@angular/material" as mat;
-
 $gap: 8px;
-
-:host {
-    // Flat, tonal tiles: no shadow, tile surface one step above the page
-    @include mat.card-overrides(
-        (
-            filled-container-color: var(--mat-sys-surface-container),
-            filled-container-shape: 16px,
-            filled-container-elevation: none,
-        )
-    );
-}
 
 .dashboard {
     grid-template-columns: repeat(var(--dashboard-cols, 4), minmax(0, 1fr));

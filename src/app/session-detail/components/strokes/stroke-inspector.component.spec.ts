@@ -29,7 +29,7 @@ const findMetricByLabel = (nativeElement: HTMLElement, labelText: string): HTMLE
     const labels: NodeListOf<HTMLElement> = nativeElement.querySelectorAll(".metric-grid .label");
 
     const label = Array.from(labels).find(
-        (element: HTMLElement): boolean => element.textContent?.trim() === `${labelText}:`,
+        (element: HTMLElement): boolean => element.textContent?.trim() === labelText,
     );
 
     return (label?.nextElementSibling as HTMLElement | null) ?? undefined;

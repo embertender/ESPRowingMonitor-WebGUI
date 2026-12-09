@@ -1,6 +1,6 @@
 <div class="stroke-detail flex-row xs-flex-col gap-8">
     <app-stroke-inspector class="flex-1" [stroke]="currentStroke()" />
-    <div class="flex-1">
+    <div class="chart-card flex-1">
         <app-session-chart
             [chartData]="singleStrokeForceCurve()"
             [chartOptions]="singleStrokeChartOptions()"
@@ -51,12 +51,14 @@
     </button>
 </div>
 
-<app-session-chart
-    class="continuous-force-chart"
-    #continuousChart
-    [chartData]="continuousChartData()"
-    [chartOptions]="continuousChartOptions()"
-    tooltipUnit="N"
-    [tooltipDecimals]="0"
-    [tooltipTitleFormatter]="undefined"
-/>
+<div class="chart-card continuous">
+    <app-session-chart
+        class="continuous-force-chart"
+        #continuousChart
+        [chartData]="continuousChartData()"
+        [chartOptions]="continuousChartOptions()"
+        tooltipUnit="N"
+        [tooltipDecimals]="0"
+        [tooltipTitleFormatter]="undefined"
+    />
+</div>

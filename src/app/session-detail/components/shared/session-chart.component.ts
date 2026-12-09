@@ -41,7 +41,7 @@ const DEFAULT_CHART_OPTIONS: ChartOptions = {
     maintainAspectRatio: false,
     animation: false,
     elements: {
-        line: { borderWidth: 1 },
+        line: { borderWidth: 1.5 },
         point: { radius: 0 },
     },
     scales: {
@@ -57,13 +57,21 @@ const DEFAULT_CHART_OPTIONS: ChartOptions = {
         },
         y: {
             grace: "5%",
-            grid: { display: false },
+            // recessive horizontal guides; the color follows the theme (Chart.defaults.borderColor)
+            border: { display: false },
         },
     },
     plugins: {
         legend: { display: false },
         datalabels: { display: false },
-        tooltip: { mode: "index", intersect: false },
+        tooltip: {
+            mode: "index",
+            intersect: false,
+            padding: 10,
+            cornerRadius: 8,
+            boxPadding: 4,
+            usePointStyle: true,
+        },
         zoom: {
             pan: {
                 enabled: true,
@@ -125,8 +133,9 @@ const DEFAULT_CHART_OPTIONS: ChartOptions = {
 
             .reset-zoom-button {
                 position: absolute;
-                top: 4px;
-                right: 4px;
+                top: 0;
+                right: 0;
+                color: var(--mat-sys-on-surface-variant);
                 opacity: 0.6;
 
                 &:hover {

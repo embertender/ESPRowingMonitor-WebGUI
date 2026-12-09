@@ -4,6 +4,12 @@
     gap: 8px;
 }
 
+.chart-card {
+    padding: 8px;
+    border-radius: 16px;
+    background-color: var(--mat-sys-surface-container);
+}
+
 .stroke-detail {
     app-session-chart {
         min-height: 200px;
@@ -30,15 +36,15 @@
 
     button {
         position: absolute;
+        top: 1px;
         width: 10px;
         height: 10px;
+        padding: 0;
+        border: none;
         border-radius: 50%;
         background: var(--mat-sys-outline);
-        border: none;
-        padding: 0;
         cursor: pointer;
         transform: translateX(-50%);
-        top: 1px;
 
         &:hover {
             background: var(--mat-sys-primary);
@@ -46,6 +52,6 @@
     }
 }
 
-app-session-chart.continuous-force-chart {
+.continuous app-session-chart {
     height: 300px;
 }

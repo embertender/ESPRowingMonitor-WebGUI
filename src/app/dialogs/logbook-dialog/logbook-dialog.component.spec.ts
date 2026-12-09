@@ -188,7 +188,7 @@ describe("LogbookDialogComponent", (): void => {
             const firstRowDateCell = fixture.nativeElement.querySelector("mat-row .date");
             const expectedDate = new Date(SESSIONS[0].sessionId);
             expect(firstRowDateCell.textContent).toContain(expectedDate.getFullYear().toString());
-            expect(firstRowDateCell.textContent).toContain(expectedDate.toTimeString().substring(0, 8));
+            expect(firstRowDateCell.textContent).toContain(expectedDate.toTimeString().substring(0, 5));
         });
 
         it("should show calculated duration in the Time column", async (): Promise<void> => {
@@ -216,7 +216,71 @@ describe("LogbookDialogComponent", (): void => {
 
             const firstRowDistanceCell = fixture.nativeElement.querySelector("mat-row .distance");
             const expectedDistance = SESSIONS[0].distance / 100;
-            expect(firstRowDistanceCell.textContent.trim()).toBe(expectedDistance.toString());
+            expect(firstRowDistanceCell.querySelector(".number").textContent.trim()).toBe(
+                expectedDistance.toString(),
+            );
+            expect(firstRowDistanceCell.querySelector(".unit").textContent.trim()).toBe("m");
+        });
+
+        it("distance column should round to whole meters with thousands separators", async (): Promise<void> => {
+            summaries$.next([{ ...SESSIONS[0], distance: 463006 }]);
+            await fixture.whenStable();
+
+            const distanceNumber = fixture.nativeElement.querySelector("mat-row .distance .number");
+            expect(distanceNumber.textContent.trim()).toBe("4,630");
+        });
+
+        it("should show the average pace per 500m", async (): Promise<void> => {
+            // 1000 m in 4:00 -> 2:00 /500m
+            summaries$.next([{ ...SESSIONS[0], distance: 100000, elapsedTime: 240 }]);
+            await fixture.whenStable();
+
+            const paceCell = fixture.nativeElement.querySelector("mat-row .pace");
+            expect(paceCell.textContent).toContain("2:00");
+            expect(paceCell.querySelector(".unit").textContent).toContain("/500m");
+        });
+
+        it("should show a placeholder pace for sessions without distance", async (): Promise<void> => {
+            summaries$.next([{ ...SESSIONS[0], distance: 0 }]);
+            await fixture.whenStable();
+
+            expect(fixture.nativeElement.querySelector("mat-row .pace").textContent.trim()).toBe("--");
+        });
+
+        it("should show the number of sessions in the title", async (): Promise<void> => {
+            summaries$.next(SESSIONS);
+            await fixture.whenStable();
+
+            expect(fixture.nativeElement.querySelector(".session-count").textContent.trim()).toBe(
+                `${SESSIONS.length} sessions`,
+            );
+        });
+
+        it("should show an empty state when there are no sessions", async (): Promise<void> => {
+            summaries$.next([]);
+            await fixture.whenStable();
+
+            expect(fixture.nativeElement.querySelector(".empty-state")).toBeTruthy();
+        });
+
+        it("should not show the empty state when there are sessions", async (): Promise<void> => {
+            summaries$.next(SESSIONS);
+            await fixture.whenStable();
+
+            expect(fixture.nativeElement.querySelector(".empty-state")).toBeNull();
+        });
+
+        it("should label every row action for assistive technology", async (): Promise<void> => {
+            summaries$.next(SESSIONS);
+            await fixture.whenStable();
+
+            const firstRowLabels = Array.from(
+                fixture.nativeElement.querySelectorAll(
+                    "mat-row:first-of-type .actions button",
+                ) as NodeListOf<Element>,
+            ).map((button: Element): string | null => button.getAttribute("aria-label"));
+
+            expect(firstRowLabels).toEqual(expect.arrayContaining(["Open analysis", "Export", "Delete"]));
         });
 
         describe("device name", (): void => {
@@ -292,7 +356,7 @@ describe("LogbookDialogComponent", (): void => {
 
                     const firstRowDistanceCell = fixture.nativeElement.querySelector("mat-row .distance");
                     expect(firstRowDistanceCell).not.toBeNull();
-                    expect(firstRowDistanceCell.textContent.trim()).toBe(
+                    expect(firstRowDistanceCell.querySelector(".number").textContent.trim()).toBe(
                         (SESSIONS[1].distance / 100).toString(),
                     );
                 });
@@ -308,7 +372,7 @@ describe("LogbookDialogComponent", (): void => {
 
                     const firstRowDistanceCell = fixture.nativeElement.querySelector("mat-row .distance");
                     expect(firstRowDistanceCell).not.toBeNull();
-                    expect(firstRowDistanceCell.textContent.trim()).toBe(
+                    expect(firstRowDistanceCell.querySelector(".number").textContent.trim()).toBe(
                         (SESSIONS[0].distance / 100).toString(),
                     );
                 });
@@ -691,7 +755,7 @@ describe("LogbookDialogComponent", (): void => {
         it("should call DataRecorderService.export with progress callback", async (): Promise<void> => {
             const exportButton = fixture.nativeElement.querySelector("[mat-dialog-actions] button");
             expect(exportButton).not.toBeNull();
-            expect(exportButton.textContent.trim()).toBe("Export");
+            expect(exportButton.textContent).toContain("Export");
             exportButton.click();
 
             expect(dataRecorderSpy.export).toHaveBeenCalledWith(expect.any(Function));
@@ -705,7 +769,7 @@ describe("LogbookDialogComponent", (): void => {
             vi.mocked(dataRecorderSpy.export).mockReturnValue(exportPromise);
 
             const exportButton = fixture.nativeElement.querySelector("[mat-dialog-actions] button");
-            expect(exportButton.textContent.trim()).toBe("Export");
+            expect(exportButton.textContent).toContain("Export");
             exportButton.click();
             await fixture.whenStable();
 
@@ -786,7 +850,7 @@ describe("LogbookDialogComponent", (): void => {
             const importButton = fixture.nativeElement.querySelector(
                 "[mat-dialog-actions] button:nth-child(2)",
             );
-            expect(importButton.textContent.trim()).toBe("Import");
+            expect(importButton.textContent).toContain("Import");
             importButton.click();
 
             expect(fileInput.click).toHaveBeenCalled();

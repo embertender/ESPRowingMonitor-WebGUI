@@ -1,5 +1,5 @@
 import { CdkScrollable } from "@angular/cdk/scrolling";
-import { DatePipe, Location } from "@angular/common";
+import { DatePipe, DecimalPipe, Location } from "@angular/common";
 import {
     AfterViewInit,
     ChangeDetectionStrategy,
@@ -87,6 +87,7 @@ import { SecondsToTimePipe } from "../../../common/utils/seconds-to-time.pipe";
         MatMenuItem,
         MatTooltip,
         DatePipe,
+        DecimalPipe,
         SecondsToTimePipe,
     ],
 })
@@ -99,6 +100,7 @@ export class LogbookDialogComponent implements AfterViewInit, OnDestroy {
         "sessionId",
         "time",
         "distance",
+        "pace",
         "strokeCount",
         "deviceName",
         "actions",

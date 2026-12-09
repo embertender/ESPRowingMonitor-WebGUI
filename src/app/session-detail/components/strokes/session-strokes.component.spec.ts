@@ -1,9 +1,27 @@
+import { signal, WritableSignal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { IChartThemeColors, ThemeService, withAlpha } from "../../../../common/services/theme.service";
 import { ILap, ISessionStroke } from "../../models/session-analysis.interfaces";
 
 import { SessionStrokesComponent } from "./session-strokes.component";
+
+const lightChartColors: IChartThemeColors = {
+    text: "rgb(23, 29, 25)",
+    mutedText: "rgb(62, 73, 65)",
+    grid: "rgb(189, 202, 191)",
+    primary: "rgb(0, 109, 68)",
+    primaryFill: "rgba(0, 109, 68, 0.5)",
+};
+
+const darkChartColors: IChartThemeColors = {
+    text: "rgb(223, 228, 221)",
+    mutedText: "rgb(189, 202, 191)",
+    grid: "rgb(62, 73, 65)",
+    primary: "rgb(118, 218, 163)",
+    primaryFill: "rgba(118, 218, 163, 0.5)",
+};
 
 const createMockStrokes = (count: number): Array<ISessionStroke> =>
     Array.from({ length: count }, (_value: unknown, index: number): ISessionStroke => ({
@@ -29,12 +47,15 @@ describe("SessionStrokesComponent", (): void => {
     let component: SessionStrokesComponent;
     let fixture: ComponentFixture<SessionStrokesComponent>;
     let mockStrokes: Array<ISessionStroke>;
+    let chartColors: WritableSignal<IChartThemeColors>;
 
     beforeEach(async (): Promise<void> => {
         mockStrokes = createMockStrokes(10);
+        chartColors = signal(lightChartColors);
 
         await TestBed.configureTestingModule({
             imports: [SessionStrokesComponent],
+            providers: [{ provide: ThemeService, useValue: { isDarkMode: signal(false), chartColors } }],
         }).compileComponents();
 
         fixture = TestBed.createComponent(SessionStrokesComponent);
@@ -173,6 +194,39 @@ describe("SessionStrokesComponent", (): void => {
 
             expect(zoomConfig.pan.enabled).toBe(false);
             expect(zoomConfig.zoom.wheel.enabled).toBe(false);
+        });
+    });
+
+    describe("as part of theme colors", (): void => {
+        it("should draw the single stroke curve in the primary theme color", (): void => {
+            const curve = component.singleStrokeForceCurve().datasets[0];
+
+            expect(curve.borderColor).toBe(lightChartColors.primary);
+            expect(curve.backgroundColor).toBe(withAlpha(lightChartColors.primary, 0.15));
+        });
+
+        it("should draw the peak marker and its label in theme text colors", (): void => {
+            const peakMarker = component.singleStrokeForceCurve().datasets[1];
+
+            expect(peakMarker.borderColor).toBe(lightChartColors.mutedText);
+            expect((peakMarker.datalabels as { color?: string }).color).toBe(lightChartColors.text);
+        });
+
+        it("should mute the surrounding strokes and highlight the current one in the primary color", (): void => {
+            const datasets = component.continuousChartData().datasets;
+            const context = datasets[0];
+            const current = datasets[1];
+
+            expect(context.borderColor).toBe(withAlpha(lightChartColors.mutedText, 0.45));
+            expect(current.label).toBe("Current");
+            expect(current.borderColor).toBe(lightChartColors.primary);
+        });
+
+        it("should follow theme changes", (): void => {
+            chartColors.set(darkChartColors);
+
+            expect(component.singleStrokeForceCurve().datasets[0].borderColor).toBe(darkChartColors.primary);
+            expect(component.continuousChartData().datasets[1].borderColor).toBe(darkChartColors.primary);
         });
     });
 
