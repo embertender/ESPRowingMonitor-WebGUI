@@ -59,6 +59,12 @@
                             "outputHashing": "all"
                         },
                         "development": {
+                            "fileReplacements": [
+                                {
+                                    "replace": "src/dev/dev-providers.ts",
+                                    "with": "src/dev/dev-providers.development.ts"
+                                }
+                            ],
                             "optimization": false,
                             "extractLicenses": false,
                             "sourceMap": true,

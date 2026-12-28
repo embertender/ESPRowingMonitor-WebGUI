@@ -13,6 +13,7 @@ import { ErrorInterceptor } from "./common/services/error.interceptor.service";
 import { AntHeartRateService } from "./common/services/heart-rate/ant-heart-rate.service";
 import { ThemeService } from "./common/services/theme.service";
 import { CustomMediaMatcher } from "./common/utils/media-matcher-override";
+import { devProviders } from "./dev/dev-providers";
 
 bootstrapApplication(AppComponent, {
     providers: [
@@ -72,6 +73,7 @@ bootstrapApplication(AppComponent, {
                 horizontalPosition: "end",
             },
         },
+        ...devProviders,
     ],
 }).catch((err: unknown): void => {
     const ua = navigator.userAgent;
