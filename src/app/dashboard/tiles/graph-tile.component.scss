@@ -1,0 +1,233 @@
+@use "../tile";
+
+:host {
+    display: block;
+    height: 100%;
+}
+
+mat-card {
+    @include tile.card();
+
+    --graph-axis: 3.2em;
+    --graph-zones: 1.9em;
+    --graph-value: clamp(16px, min(8.5cqh, 9cqw), 44px);
+
+    display: flex;
+    flex-direction: column;
+    padding: 0 var(--metric-pad) calc(var(--metric-pad) / 2) 0;
+    font-size: clamp(10px, 0.6vw + 0.6vh, 15px);
+    font-variant-numeric: tabular-nums;
+
+    &.single {
+        --graph-value: clamp(20px, min(17cqh, 13cqw), 72px);
+    }
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.label {
+    @include tile.label();
+
+    flex: 0 1 auto;
+    padding-bottom: 0;
+}
+
+.range {
+    display: flex;
+    flex: none;
+    margin-top: calc(var(--metric-pad) / 2);
+    padding: 2px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--mat-sys-on-surface-variant);
+    cursor: pointer;
+    font: inherit;
+
+    span {
+        padding: 0.25em 0.8em;
+        border-radius: 999px;
+
+        &.active {
+            background: var(--mat-sys-secondary-container);
+            color: var(--mat-sys-on-secondary-container);
+            font-weight: 600;
+        }
+    }
+}
+
+.strips,
+.strip {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.strips {
+    gap: 0.5em;
+}
+
+.reading {
+    display: flex;
+    flex: none;
+    align-items: baseline;
+    gap: 0.8em;
+    padding-left: var(--graph-axis);
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.name {
+    overflow: hidden;
+    color: var(--mat-sys-on-surface);
+    font-size: 1.15em;
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+
+.dot {
+    display: inline-block;
+    width: 0.7em;
+    height: 0.7em;
+    margin-right: 0.4em;
+    border-radius: 50%;
+    background: var(--series-color);
+}
+
+.note {
+    margin-left: auto;
+    color: var(--mat-sys-on-surface);
+    font-size: max(1.15em, calc(var(--graph-value) * 0.42));
+    font-weight: 700;
+
+    & + .value {
+        margin-left: 0;
+    }
+}
+
+.value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.15em;
+    margin-left: auto;
+    color: var(--mat-sys-on-surface);
+    font-size: var(--graph-value);
+    font-weight: 600;
+}
+
+.unit {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.42em;
+    font-weight: 500;
+}
+
+.plot {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    margin: 0.4em var(--graph-zones) 0.4em var(--graph-axis);
+}
+
+svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+path {
+    fill: none;
+    stroke: var(--series-color);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.5px;
+    vector-effect: non-scaling-stroke;
+
+    // the bands carry the color, so the line has to stand out from all of them
+    &.on-zones {
+        stroke: var(--mat-sys-on-surface);
+    }
+}
+
+.zone {
+    position: absolute;
+    right: 0;
+    left: 0;
+
+    &::before {
+        position: absolute;
+        inset: 1px 0;
+        background: var(--zone-color);
+        content: "";
+        opacity: 0.2;
+    }
+
+    &.current::before {
+        opacity: 0.42;
+    }
+}
+
+.zone-name {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 0.4em);
+    color: var(--mat-sys-on-surface-variant);
+    transform: translateY(-50%);
+
+    .current > & {
+        color: var(--mat-sys-on-surface);
+        font-weight: 700;
+    }
+}
+
+.tick {
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 0;
+
+    &.line {
+        border-top: 1px solid var(--mat-sys-outline-variant);
+    }
+}
+
+.tick-label {
+    position: absolute;
+    right: calc(100% + 0.5em);
+    color: var(--mat-sys-on-surface-variant);
+    transform: translateY(-50%);
+}
+
+.time-axis {
+    position: relative;
+    flex: none;
+    height: 1.3em;
+    margin: 0 var(--graph-zones) 0 var(--graph-axis);
+    color: var(--mat-sys-on-surface-variant);
+
+    span {
+        position: absolute;
+        transform: translateX(-50%);
+    }
+}
+
+// one grid cell: the value and the line matter more than the axes
+@container (max-height: 190px) {
+    .time-axis,
+    .tick-label {
+        display: none;
+    }
+}
+
+@container (max-width: 260px) {
+    .range,
+    .name {
+        display: none;
+    }
+}

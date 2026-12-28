@@ -74,6 +74,45 @@
             }
         </div>
         <mat-divider></mat-divider>
+        <h4>Graph Tile</h4>
+        <p class="hint">Choose up to {{ maxGraphMetrics }} metrics.</p>
+        <div class="graph-metrics" formGroupName="graphMetrics">
+            @for (metric of historyMetrics; track metric.id) {
+                <div class="graph-metric">
+                    <mat-checkbox [formControlName]="metric.id">{{ metric.label }}</mat-checkbox>
+                    @if (metric.id === "heartRate") {
+                        <mat-button-toggle-group
+                            [formControl]="settingsForm.controls.heartRateStyle"
+                            hideSingleSelectionIndicator
+                            aria-label="Heart rate style"
+                        >
+                            <mat-button-toggle value="line">Line</mat-button-toggle>
+                            <mat-button-toggle value="zones">Zones</mat-button-toggle>
+                        </mat-button-toggle-group>
+                    }
+                    @if (metric.id === "power") {
+                        <mat-button-toggle-group
+                            [formControl]="settingsForm.controls.powerStyle"
+                            hideSingleSelectionIndicator
+                            aria-label="Power style"
+                        >
+                            <mat-button-toggle value="line">Line</mat-button-toggle>
+                            <mat-button-toggle value="zones">Zones</mat-button-toggle>
+                        </mat-button-toggle-group>
+                    }
+                </div>
+            }
+        </div>
+        <p class="hint">Zones need your heart rate zones or FTP from the Zones tab.</p>
+        <mat-divider></mat-divider>
+        <h4>Background Plots</h4>
+        <p class="hint">Draw the last 5 minutes behind the value of these tiles.</p>
+        <div formGroupName="backgroundPlots">
+            @for (metric of backgroundPlotMetrics; track metric.id) {
+                <mat-checkbox [formControlName]="metric.id">{{ metric.label }}</mat-checkbox>
+            }
+        </div>
+        <mat-divider></mat-divider>
         <h4>Force Curve</h4>
         <mat-checkbox formControlName="showPeakForceInTitle">Show peak force in title</mat-checkbox>
         <mat-checkbox formControlName="showGridLines">Show grid lines</mat-checkbox>

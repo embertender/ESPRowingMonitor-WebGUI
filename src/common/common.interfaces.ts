@@ -82,10 +82,25 @@ export interface IIntervalsIcuConfig {
     autoUploadEnabled: boolean;
 }
 
+/** Heart rate and power zones of the user. Zones are described by their upper limits; the last one is open. */
+export interface ITrainingConfig {
+    /** Beats per minute; 0 when not set. */
+    maxHeartRate: number;
+    /** Upper limit (bpm, inclusive) of every heart rate zone except the last; empty when there are no zones. */
+    heartRateZoneLimits: Array<number>;
+    /** Functional threshold power in watt; 0 when not set. */
+    ftp: number;
+    /** Upper limit (% of FTP, inclusive) of every power zone except the last. */
+    powerZoneLimits: Array<number>;
+    /** Time (ms) of the last import from Intervals.icu; 0 when the values were never imported. */
+    importedAt: number;
+}
+
 export interface IGeneralConfig {
     device: IGeneralDeviceConfig;
     session: IGeneralSessionConfig;
     intervalsIcu: IIntervalsIcuConfig;
+    training: ITrainingConfig;
 }
 
 export interface IDisplayGeneralConfig {
@@ -124,11 +139,31 @@ export interface IDisplayAveragingConfig {
     windowSize: number;
 }
 
+/** Metrics that are kept over the session and can be drawn over time. */
+export type HistoryMetric = "power" | "heartRate" | "pace" | "strokeRate" | "driveRatio" | "distPerStroke";
+
+export type GraphStyle = "line" | "zones";
+/** Time shown by the graph tile: the last five minutes or the whole session. */
+export type GraphRange = "recent" | "all";
+
+export interface IDisplayGraphConfig {
+    metrics: Array<HistoryMetric>;
+    heartRateStyle: GraphStyle;
+    powerStyle: GraphStyle;
+    range: GraphRange;
+}
+
+/** Tiles that can draw their recent history behind the value. */
+export type BackgroundPlotMetric = Exclude<HistoryMetric, "distPerStroke">;
+export type IDisplayBackgroundPlotsConfig = Record<BackgroundPlotMetric, boolean>;
+
 export interface IDisplayConfig {
     general: IDisplayGeneralConfig;
     forceCurve: IDisplayForceCurveConfig;
     layout: IDisplayLayoutConfig;
     averaging: IDisplayAveragingConfig;
+    graph: IDisplayGraphConfig;
+    backgroundPlots: IDisplayBackgroundPlotsConfig;
 }
 
 export class Config {
@@ -147,6 +182,13 @@ export class Config {
             apiKey: "",
             athleteId: "",
             autoUploadEnabled: false,
+        },
+        training: {
+            maxHeartRate: 0,
+            heartRateZoneLimits: [],
+            ftp: 0,
+            powerZoneLimits: [55, 75, 90, 105, 120, 150],
+            importedAt: 0,
         },
     };
 
@@ -168,6 +210,19 @@ export class Config {
         averaging: {
             mode: "off",
             windowSize: 3,
+        },
+        graph: {
+            metrics: ["power", "heartRate"],
+            heartRateStyle: "line",
+            powerStyle: "line",
+            range: "all",
+        },
+        backgroundPlots: {
+            power: false,
+            heartRate: false,
+            pace: false,
+            strokeRate: false,
+            driveRatio: false,
         },
     };
 }

@@ -4,6 +4,7 @@ import { MatSnackBarRef, TextOnlySnackBar } from "@angular/material/snack-bar";
 import { of, take } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Config } from "../../../common/common.interfaces";
 import {
     DEFAULT_LANDSCAPE_LAYOUT,
     DEFAULT_PORTRAIT_LAYOUT,
@@ -230,6 +231,8 @@ describe("SettingsDialogComponent", (): void => {
                     orientationLock: "auto",
                 }),
                 getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+                getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+                getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
             } as unknown as ReturnType<typeof component.displaySettings>);
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -375,6 +378,8 @@ describe("SettingsDialogComponent", (): void => {
                     orientationLock: "auto",
                 }),
                 getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+                getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+                getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
             } as unknown as ReturnType<typeof component.displaySettings>);
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -450,6 +455,8 @@ describe("SettingsDialogComponent", (): void => {
                     orientationLock: "auto",
                 }),
                 getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+                getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+                getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
             } as unknown as ReturnType<typeof component.displaySettings>);
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -484,6 +491,8 @@ describe("SettingsDialogComponent", (): void => {
                     orientationLock: "auto",
                 }),
                 getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+                getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+                getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
             } as unknown as ReturnType<typeof component.displaySettings>);
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),

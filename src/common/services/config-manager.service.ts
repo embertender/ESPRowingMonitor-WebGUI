@@ -5,7 +5,7 @@ import {
     DEFAULT_LANDSCAPE_LAYOUT,
     DEFAULT_PORTRAIT_LAYOUT,
 } from "../../app/dashboard/dashboard-tile-definitions";
-import { AutoSessionMode, Config, HeartRateMonitorMode } from "../common.interfaces";
+import { AutoSessionMode, Config, HeartRateMonitorMode, IDisplayConfig } from "../common.interfaces";
 
 @Injectable({
     providedIn: "root",
@@ -92,29 +92,42 @@ export class ConfigManagerService {
                         ...defaultConfig.general.intervalsIcu,
                         ...parsedConfig.general?.intervalsIcu,
                     },
-                },
-                display: {
-                    general: { ...defaultConfig.display.general, ...parsedConfig.display?.general },
-                    forceCurve: {
-                        ...defaultConfig.display.forceCurve,
-                        ...parsedConfig.display?.forceCurve,
-                    },
-                    layout: {
-                        landscape: parsedConfig.display?.layout?.landscape ?? DEFAULT_LANDSCAPE_LAYOUT,
-                        portrait: parsedConfig.display?.layout?.portrait ?? DEFAULT_PORTRAIT_LAYOUT,
-                        orientationLock: parsedConfig.display?.layout?.orientationLock ?? "auto",
-                    },
-                    averaging: {
-                        ...defaultConfig.display.averaging,
-                        ...parsedConfig.display?.averaging,
+                    training: {
+                        ...defaultConfig.general.training,
+                        ...parsedConfig.general?.training,
                     },
                 },
+                display: this.mergeDisplayConfig(defaultConfig.display, parsedConfig.display),
             };
         } catch {
             console.warn(`Failed to parse localStorage config. Using default value.`, { storedConfig });
         }
 
         return defaultConfig;
+    }
+
+    private mergeDisplayConfig(defaults: IDisplayConfig, stored?: Partial<IDisplayConfig>): IDisplayConfig {
+        return {
+            general: { ...defaults.general, ...stored?.general },
+            forceCurve: {
+                ...defaults.forceCurve,
+                ...stored?.forceCurve,
+            },
+            layout: {
+                landscape: stored?.layout?.landscape ?? DEFAULT_LANDSCAPE_LAYOUT,
+                portrait: stored?.layout?.portrait ?? DEFAULT_PORTRAIT_LAYOUT,
+                orientationLock: stored?.layout?.orientationLock ?? "auto",
+            },
+            averaging: {
+                ...defaults.averaging,
+                ...stored?.averaging,
+            },
+            graph: { ...defaults.graph, ...stored?.graph },
+            backgroundPlots: {
+                ...defaults.backgroundPlots,
+                ...stored?.backgroundPlots,
+            },
+        };
     }
 
     private migrateToV2(): void {

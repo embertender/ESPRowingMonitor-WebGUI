@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input, InputSignal, Signa
 import { MatCard } from "@angular/material/card";
 import { MatIcon } from "@angular/material/icon";
 
+import { BackgroundPlotComponent, IBackgroundPlot } from "./background-plot.component";
+
 // glyph advance widths in em, measured for the app font (Inter, tabular figures). Unlisted characters use
 // DEFAULT_CHAR_EM, which errs on the wide side so the estimate overflows less often than it underflows.
 const CHAR_WIDTH_EM: Readonly<Record<string, number>> = {
@@ -44,7 +46,7 @@ export const estimateTextWidthEm = (text: string): number =>
     templateUrl: "./metric.component.html",
     styleUrls: ["./metric.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [MatCard, MatIcon],
+    imports: [MatCard, MatIcon, BackgroundPlotComponent],
     host: {
         "[style.--metric-inline-width]": "inlineWidthEm()",
         "[style.--metric-stacked-width]": "stackedWidthEm()",
@@ -55,6 +57,8 @@ export class MetricComponent {
     readonly title: InputSignal<string | undefined> = input();
     readonly unit: InputSignal<string | undefined> = input();
     readonly value: InputSignal<string | number> = input.required<string | number>();
+    /** Recent history to draw behind the value. */
+    readonly plot: InputSignal<IBackgroundPlot | undefined> = input();
 
     /** True while there is no reading yet (e.g. "--"): rendered muted. */
     readonly isPlaceholder: Signal<boolean> = computed((): boolean => !/\d/.test(String(this.value())));

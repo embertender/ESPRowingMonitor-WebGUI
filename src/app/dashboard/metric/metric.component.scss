@@ -16,6 +16,14 @@ mat-card {
     display: flex;
     flex-direction: column;
     height: 100%;
+
+    // a soft edge in the tile color keeps the value readable where the plot runs behind it
+    &.on-plot {
+        position: relative;
+        text-shadow:
+            0 0 0.12em var(--mat-sys-surface-container),
+            0 0 0.25em var(--mat-sys-surface-container);
+    }
 }
 
 .label {

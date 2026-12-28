@@ -83,3 +83,30 @@ export const hexWithAlpha = (hex: string, alpha: number): string =>
     `${hex}${Math.round(alpha * 255)
         .toString(16)
         .padStart(2, "0")}`;
+
+/**
+ * Zone colors from easy to hard. Neighbouring zones are validated for color-vision-deficiency separation
+ * against the tile surfaces; the dark green is darker than the series green because that one was too close
+ * to yellow. Yellow and pink are below 3:1 in light mode, so zones are always labelled with their number.
+ */
+const ZONE_COLORS: ReadonlyArray<{ light: string; dark: string }> = [
+    { light: "#6e7a71", dark: "#88948a" },
+    { light: "#257de0", dark: "#338ced" },
+    { light: "#008a17", dark: "#12853a" },
+    { light: "#f2a600", dark: "#dfa410" },
+    { light: "#ec4647", dark: "#dc4a4a" },
+    { light: "#6a4ce2", dark: "#a65be0" },
+    { light: "#ee7fac", dark: "#e24d8b" },
+];
+
+/** CSS color of a zone (0 is the easiest) that follows the color scheme; zones past the last color share it. */
+export const getZoneCssColor = (zoneIndex: number): string => {
+    const { light, dark }: { light: string; dark: string } =
+        ZONE_COLORS[Math.min(zoneIndex, ZONE_COLORS.length - 1)];
+
+    return `light-dark(${light}, ${dark})`;
+};
+
+/** CSS color of a series that follows the color scheme, for SVG and HTML (canvas charts need `getSeriesColors`). */
+export const getSeriesCssColor = (series: ChartSeries): string =>
+    `light-dark(${LIGHT_SERIES_COLORS[series]}, ${DARK_SERIES_COLORS[series]})`;

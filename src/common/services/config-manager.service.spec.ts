@@ -687,4 +687,22 @@ describe("ConfigManagerService", (): void => {
             expect(events[1].general.device.ergoMonitorBleId).toBe("foo");
         });
     });
+
+    it("should fill in training, graph and background plot settings missing from an older config", (): void => {
+        withSecureContextAndBluetooth();
+        localStorage.setItem(
+            ConfigManagerService.CONFIG_STORAGE_KEY,
+            JSON.stringify({
+                general: { device: {}, session: {}, training: { maxHeartRate: 190 } },
+                display: { graph: { metrics: ["pace"] }, backgroundPlots: { power: true } },
+            }),
+        );
+        const defaults = new Config();
+
+        const config = TestBed.inject(ConfigManagerService).getConfig();
+
+        expect(config.general.training).toEqual({ ...defaults.general.training, maxHeartRate: 190 });
+        expect(config.display.graph).toEqual({ ...defaults.display.graph, metrics: ["pace"] });
+        expect(config.display.backgroundPlots).toEqual({ ...defaults.display.backgroundPlots, power: true });
+    });
 });

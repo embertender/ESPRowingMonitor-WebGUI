@@ -32,6 +32,14 @@
             >
             </app-rowing-settings>
         </mat-tab>
+
+        <mat-tab label="Zones">
+            <app-zone-settings
+                [readCredentials]="readIntervalsCredentials"
+                (isFormValidChange)="onZoneFormValidityChange($event)"
+            >
+            </app-zone-settings>
+        </mat-tab>
     </mat-tab-group>
 </div>
 <div mat-dialog-actions align="end">

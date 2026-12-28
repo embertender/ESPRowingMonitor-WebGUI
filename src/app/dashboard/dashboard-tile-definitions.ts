@@ -5,15 +5,19 @@ import {
     IDashboardLayoutConfig,
     IDisplayConfig,
     IHeartRate,
+    ITrainingConfig,
 } from "../../common/common.interfaces";
+import { IMetricSample } from "../../common/utils/metric-history";
 import { TileDefinition } from "../dialogs/settings-dialog/tile-layout-editor/utils/tile-layout.interfaces";
 
 import { DistPerStrokeTileComponent } from "./tiles/dist-per-stroke-tile.component";
 import { DistanceTileComponent } from "./tiles/distance-tile.component";
 import { DragFactorTileComponent } from "./tiles/drag-factor-tile.component";
 import { DriveLengthTileComponent } from "./tiles/drive-length-tile.component";
+import { DriveRatioTileComponent } from "./tiles/drive-ratio-tile.component";
 import { DriveTileComponent } from "./tiles/drive-tile.component";
 import { ForceCurveTileComponent } from "./tiles/force-curve-tile.component";
+import { GraphTileComponent } from "./tiles/graph-tile.component";
 import { HeartRateTileComponent } from "./tiles/heart-rate-tile.component";
 import { PaceTileComponent } from "./tiles/pace-tile.component";
 import { PeakForcePositionTileComponent } from "./tiles/peak-force-position-tile.component";
@@ -33,6 +37,9 @@ export interface DashboardContext {
     elapseTime: number;
     displayConfig: IDisplayConfig;
     deviceName: string | undefined;
+    training: ITrainingConfig;
+    /** Samples of the current session, one per second. */
+    history: ReadonlyArray<IMetricSample>;
 }
 
 /**
@@ -100,7 +107,7 @@ const TILE_REGISTRY = {
         minRowSpan: 1,
         minColumnSpan: 1,
         component: PaceTileComponent,
-        context: ["rowingData"],
+        context: ["rowingData", "displayConfig", "history"],
     },
     Power: {
         id: "power" as const,
@@ -111,7 +118,7 @@ const TILE_REGISTRY = {
         minRowSpan: 1,
         minColumnSpan: 1,
         component: PowerTileComponent,
-        context: ["rowingData"],
+        context: ["rowingData", "displayConfig", "history"],
     },
     StrokeRate: {
         id: "strokeRate" as const,
@@ -122,7 +129,7 @@ const TILE_REGISTRY = {
         minRowSpan: 1,
         minColumnSpan: 1,
         component: StrokeRateTileComponent,
-        context: ["rowingData"],
+        context: ["rowingData", "displayConfig", "history"],
     },
     Timer: {
         id: "timer" as const,
@@ -221,7 +228,7 @@ const TILE_REGISTRY = {
         minRowSpan: 1,
         minColumnSpan: 1,
         component: HeartRateTileComponent,
-        context: ["heartRateData"],
+        context: ["heartRateData", "displayConfig", "training", "history"],
     },
     PeakForce: {
         id: "peakForce" as const,
@@ -277,6 +284,28 @@ const TILE_REGISTRY = {
         minColumnSpan: 1,
         component: PowerBalanceTileComponent,
         context: ["rowingData", "deviceName"],
+    },
+    DriveRatio: {
+        id: "driveRatio" as const,
+        label: "Drive : Recovery",
+        icon: "swap_horiz",
+        defaultRowSpan: 1,
+        defaultColumnSpan: 1,
+        minRowSpan: 1,
+        minColumnSpan: 1,
+        component: DriveRatioTileComponent,
+        context: ["rowingData", "displayConfig", "history"],
+    },
+    Graph: {
+        id: "graph" as const,
+        label: "Graph",
+        icon: "monitoring",
+        defaultRowSpan: 2,
+        defaultColumnSpan: 2,
+        minRowSpan: 1,
+        minColumnSpan: 1,
+        component: GraphTileComponent,
+        context: ["rowingData", "heartRateData", "displayConfig", "training", "history"],
     },
 } satisfies Record<string, TileRegistryEntry>;
 

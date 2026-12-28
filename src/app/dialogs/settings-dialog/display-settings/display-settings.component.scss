@@ -45,3 +45,18 @@ mat-divider {
     align-items: center;
     margin-top: 12px;
 }
+
+.hint {
+    margin: 0 0 8px;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 14px;
+}
+
+.graph-metric {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+}

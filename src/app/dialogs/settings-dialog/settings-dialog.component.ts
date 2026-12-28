@@ -25,7 +25,7 @@ import { MatTab, MatTabGroup } from "@angular/material/tabs";
 import { firstValueFrom, map, Observable, take } from "rxjs";
 
 import { IDeviceInformation } from "../../../common/ble.interfaces";
-import { IErgConnectionStatus, IRowerSettings } from "../../../common/common.interfaces";
+import { IErgConnectionStatus, IIntervalsIcuConfig, IRowerSettings } from "../../../common/common.interfaces";
 import { ConfigManagerService } from "../../../common/services/config-manager.service";
 import { DataRecorderService } from "../../../common/services/data-recorder.service";
 import { ErgConnectionService } from "../../../common/services/ergometer/erg-connection.service";
@@ -46,11 +46,13 @@ import { DisplaySettingsComponent } from "./display-settings/display-settings.co
 import { GeneralSettingsComponent } from "./general-settings/general-settings.component";
 import { RowingSettingsComponent, RowingSettingsFormGroup } from "./rower-settings/rowing-settings.component";
 import { SettingsExportService } from "./settings-export.service";
+import { ZoneSettingsComponent } from "./zone-settings/zone-settings.component";
 
 enum SettingsTab {
     General = 0,
     Display = 1,
     Rowing = 2,
+    Zones = 3,
 }
 
 @Component({
@@ -70,6 +72,7 @@ enum SettingsTab {
         GeneralSettingsComponent,
         DisplaySettingsComponent,
         RowingSettingsComponent,
+        ZoneSettingsComponent,
         AsyncPipe,
     ],
 })
@@ -79,17 +82,20 @@ export class SettingsDialogComponent {
     readonly rowingSettings: Signal<RowingSettingsComponent> = viewChild.required(RowingSettingsComponent);
     readonly generalSettings: Signal<GeneralSettingsComponent> = viewChild.required(GeneralSettingsComponent);
     readonly displaySettings: Signal<DisplaySettingsComponent> = viewChild.required(DisplaySettingsComponent);
+    readonly zoneSettings: Signal<ZoneSettingsComponent> = viewChild.required(ZoneSettingsComponent);
 
     readonly isSaveButtonEnabled: Signal<boolean> = computed((): boolean => {
         const currentTab = this.currentTabIndex();
         const isGeneralFormSaveable = this.isGeneralFormSaveable();
         const isDisplayFormSaveable = this.isDisplayFormSaveable();
         const isRowingFormSaveable = this.isRowingFormSaveable();
+        const isZoneFormSaveable = this.isZoneFormSaveable();
 
         return (
             (currentTab === SettingsTab.General && isGeneralFormSaveable) ||
             (currentTab === SettingsTab.Display && isDisplayFormSaveable) ||
-            (currentTab === SettingsTab.Rowing && isRowingFormSaveable)
+            (currentTab === SettingsTab.Rowing && isRowingFormSaveable) ||
+            (currentTab === SettingsTab.Zones && isZoneFormSaveable)
         );
     });
 
@@ -102,6 +108,7 @@ export class SettingsDialogComponent {
     private readonly isGeneralFormSaveable: WritableSignal<boolean> = signal<boolean>(true);
     private readonly isDisplayFormSaveable: WritableSignal<boolean> = signal<boolean>(true);
     private readonly isRowingFormSaveable: WritableSignal<boolean> = signal<boolean>(true);
+    private readonly isZoneFormSaveable: WritableSignal<boolean> = signal<boolean>(false);
 
     private isSaving: boolean = false;
 
@@ -147,6 +154,19 @@ export class SettingsDialogComponent {
             });
     }
 
+    readonly readIntervalsCredentials: () => Pick<IIntervalsIcuConfig, "apiKey" | "athleteId"> = (): Pick<
+        IIntervalsIcuConfig,
+        "apiKey" | "athleteId"
+    > => {
+        const {
+            intervalsApiKey,
+            intervalsAthleteId,
+        }: ReturnType<GeneralSettingsComponent["getForm"]>["controls"] =
+            this.generalSettings().getForm().controls;
+
+        return { apiKey: intervalsApiKey.value, athleteId: intervalsAthleteId.value };
+    };
+
     onGeneralFormValidityChange(isValid: boolean): void {
         this.isGeneralFormSaveable.set(isValid && this.generalSettings().getForm().dirty);
     }
@@ -160,6 +180,10 @@ export class SettingsDialogComponent {
         this.isRowingFormSaveable.set(
             isValid && (this.rowingSettings().getForm().dirty || this.rowingSettings().isProfileLoaded),
         );
+    }
+
+    onZoneFormValidityChange(isValid: boolean): void {
+        this.isZoneFormSaveable.set(isValid && this.zoneSettings().getForm().dirty);
     }
 
     async saveSettings(): Promise<void> {
@@ -176,6 +200,7 @@ export class SettingsDialogComponent {
             if (tabsWithChanges.length > 0 && (await this.showSaveConfirmation(tabsWithChanges))) {
                 await this.saveGeneralSettings();
                 this.saveDisplaySettings();
+                this.saveZoneSettings();
                 await this.saveRowingSettings();
             } else {
                 await this.saveCurrentTabSettings(currentTabIndex);
@@ -228,6 +253,7 @@ export class SettingsDialogComponent {
             (!this.rowingSettings().getForm().dirty &&
                 !this.generalSettings().getForm().dirty &&
                 !this.displaySettings().getForm().dirty &&
+                !this.zoneSettings().getForm().dirty &&
                 !this.displaySettings().isLayoutDirty()) ||
             (await firstValueFrom(
                 this.snackBar
@@ -371,7 +397,16 @@ export class SettingsDialogComponent {
                 },
                 layout: display.getLayoutConfig(),
                 averaging: display.getAveragingConfig(),
+                graph: display.getGraphConfig(),
+                backgroundPlots: display.getBackgroundPlotsConfig(),
             });
+        }
+    }
+
+    private saveZoneSettings(): void {
+        // when all tabs are saved together an invalid tab must not be stored
+        if (this.isZoneFormSaveable()) {
+            this.configManager.setGroup("general", { training: this.zoneSettings().getTrainingConfig() });
         }
     }
 
@@ -385,6 +420,9 @@ export class SettingsDialogComponent {
                 break;
             case SettingsTab.Rowing:
                 await this.saveRowingSettings();
+                break;
+            case SettingsTab.Zones:
+                this.saveZoneSettings();
                 break;
             default:
                 throw new Error(`Invalid tab index: ${currentTabIndex}`);
@@ -482,6 +520,10 @@ export class SettingsDialogComponent {
 
         if (currentTabIndex !== SettingsTab.Rowing && this.isRowingFormSaveable()) {
             tabsWithChanges.push("Rowing");
+        }
+
+        if (currentTabIndex !== SettingsTab.Zones && this.isZoneFormSaveable()) {
+            tabsWithChanges.push("Zones");
         }
 
         return tabsWithChanges;

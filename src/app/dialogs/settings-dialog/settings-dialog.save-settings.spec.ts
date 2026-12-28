@@ -3,7 +3,7 @@ import { MatSnackBarRef, TextOnlySnackBar } from "@angular/material/snack-bar";
 import { EMPTY, of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { IDisplayLayoutConfig } from "../../../common/common.interfaces";
+import { Config, IDisplayLayoutConfig } from "../../../common/common.interfaces";
 import {
     DEFAULT_LANDSCAPE_LAYOUT,
     DEFAULT_PORTRAIT_LAYOUT,
@@ -77,6 +77,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 orientationLock: "auto",
             }),
             getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+            getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+            getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
         } as unknown as ReturnType<typeof component.displaySettings>);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -132,6 +134,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 orientationLock: "auto",
             }),
             getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+            getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+            getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
         } as unknown as ReturnType<typeof component.displaySettings>);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -174,6 +178,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 orientationLock: "auto",
             }),
             getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+            getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+            getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
         } as unknown as ReturnType<typeof component.displaySettings>);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -202,6 +208,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 orientationLock: "auto",
             },
             averaging: { mode: "off", windowSize: 3 },
+            graph: new Config().display.graph,
+            backgroundPlots: new Config().display.backgroundPlots,
         });
         expect(mockMatDialogRef.close).toHaveBeenCalled();
     });
@@ -233,6 +241,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             isLayoutDirty: signal(true),
             getLayoutConfig: vi.fn().mockReturnValue(customLayout),
             getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+            getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+            getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
         } as unknown as ReturnType<typeof component.displaySettings>);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -257,6 +267,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             },
             layout: customLayout,
             averaging: { mode: "off", windowSize: 3 },
+            graph: new Config().display.graph,
+            backgroundPlots: new Config().display.backgroundPlots,
         });
         expect(mockMatDialogRef.close).toHaveBeenCalled();
     });
@@ -280,6 +292,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 orientationLock: "auto",
             }),
             getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+            getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+            getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
         } as unknown as ReturnType<typeof component.displaySettings>);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -540,6 +554,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 orientationLock: "auto",
             }),
             getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+            getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+            getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
         } as unknown as ReturnType<typeof component.displaySettings>);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -609,6 +625,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 orientationLock: "auto",
             }),
             getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+            getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+            getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
         } as unknown as ReturnType<typeof component.displaySettings>);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -678,6 +696,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 orientationLock: "auto",
             }),
             getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+            getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+            getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
         } as unknown as ReturnType<typeof component.displaySettings>);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -739,6 +759,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 orientationLock: "auto",
             }),
             getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+            getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+            getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
         } as unknown as ReturnType<typeof component.displaySettings>);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -791,6 +813,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             isLayoutDirty: signal(true),
             getLayoutConfig: vi.fn().mockReturnValue(customLayout),
             getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+            getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+            getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
         } as unknown as ReturnType<typeof component.displaySettings>);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -830,6 +854,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             },
             layout: customLayout,
             averaging: { mode: "off", windowSize: 3 },
+            graph: new Config().display.graph,
+            backgroundPlots: new Config().display.backgroundPlots,
         });
     });
 
@@ -860,6 +886,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 orientationLock: "auto",
             }),
             getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+            getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+            getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
         } as unknown as ReturnType<typeof component.displaySettings>);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(mockRowingForm),

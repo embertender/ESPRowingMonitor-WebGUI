@@ -1,6 +1,9 @@
 <mat-card appearance="filled">
+    @if (plot(); as plot) {
+        <app-background-plot [plot]="plot"></app-background-plot>
+    }
     <ng-content></ng-content>
-    <div class="metric">
+    <div class="metric" [class.on-plot]="plot() !== undefined">
         <div class="label">
             @if (icon(); as icon) {
                 <mat-icon aria-hidden="true">{{ icon }}</mat-icon>
@@ -8,6 +11,7 @@
             @if (title(); as title) {
                 <span class="title">{{ title }}</span>
             }
+            <ng-content select="[labelSuffix]"></ng-content>
         </div>
         <div class="value-area">
             <div class="value" [class.placeholder]="isPlaceholder()">

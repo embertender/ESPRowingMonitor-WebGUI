@@ -1,0 +1,108 @@
+<div class="tab-content">
+    <form [formGroup]="settingsForm" novalidate>
+        <div class="import">
+            <button mat-stroked-button type="button" (click)="importZones()" [disabled]="isImporting()">
+                <mat-icon>sync</mat-icon>
+                {{ importedAt() > 0 ? "Import again" : "Import from Intervals.icu" }}
+            </button>
+            <span class="hint" aria-live="polite">
+                @if (importMessage(); as message) {
+                    {{ message }}
+                } @else if (importedAt() > 0) {
+                    Last import {{ importedAt() | date: "mediumDate" }}. Zones only change when you import
+                    again.
+                } @else {
+                    Or enter your values below.
+                }
+            </span>
+        </div>
+
+        <h4>Heart Rate</h4>
+        <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Maximum heart rate (optional)</mat-label>
+            <input matInput type="number" inputmode="numeric" formControlName="maxHeartRate" />
+            <span matTextSuffix>bpm</span>
+            <mat-error>Enter a value from 100 to 250, or leave it empty</mat-error>
+        </mat-form-field>
+        <ng-container
+            *ngTemplateOutlet="
+                zoneList;
+                context: { limits: settingsForm.controls.heartRateZoneLimits, unit: 'bpm', kind: 'heartRate' }
+            "
+        ></ng-container>
+
+        <mat-divider></mat-divider>
+        <h4>Power</h4>
+        <mat-form-field subscriptSizing="dynamic">
+            <mat-label>FTP (optional)</mat-label>
+            <input matInput type="number" inputmode="numeric" formControlName="ftp" />
+            <span matTextSuffix>watt</span>
+            <mat-error>Enter a value from 1 to 1000, or leave it empty</mat-error>
+        </mat-form-field>
+        <ng-container
+            *ngTemplateOutlet="
+                zoneList;
+                context: { limits: settingsForm.controls.powerZoneLimits, unit: '% of FTP', kind: 'power' }
+            "
+        ></ng-container>
+    </form>
+</div>
+
+<ng-template #zoneList let-limits="limits" let-unit="unit" let-kind="kind">
+    @if (limits.controls.length > 0) {
+        <ol class="zones">
+            @for (limit of limits.controls; track limit; let index = $index) {
+                <li>
+                    <span class="dot" [style.background]="getZoneColor(index)"></span>
+                    <span class="name">Z{{ index + 1 }}</span>
+                    <span>up to</span>
+                    <input
+                        type="number"
+                        inputmode="numeric"
+                        [formControl]="limit"
+                        [attr.aria-label]="'Upper limit of zone ' + (index + 1) + ' in ' + unit"
+                    />
+                    <span>{{ unit }}</span>
+                    @if (kind === "power" && settingsForm.controls.ftp.value; as ftp) {
+                        <span class="hint">{{ (limit.value * ftp) / 100 | number: "1.0-0" }} watt</span>
+                    }
+                </li>
+            }
+            <li>
+                <span class="dot" [style.background]="getZoneColor(limits.controls.length)"></span>
+                <span class="name">Z{{ limits.controls.length + 1 }}</span>
+                <span>above {{ limits.controls[limits.controls.length - 1].value }} {{ unit }}</span>
+            </li>
+        </ol>
+        @if (limits.invalid) {
+            <p class="error" role="alert">
+                {{
+                    limits.hasError("aboveMaximum")
+                        ? "All limits must be below the maximum heart rate"
+                        : "Each limit must be a whole number above the one before it"
+                }}
+            </p>
+        }
+    } @else {
+        <p class="hint">No zones set.</p>
+    }
+    <div class="actions">
+        <button mat-stroked-button type="button" (click)="addZone(kind)">Add zone</button>
+        <button
+            mat-stroked-button
+            type="button"
+            (click)="removeZone(kind)"
+            [disabled]="limits.controls.length === 0"
+        >
+            Remove zone
+        </button>
+        <button
+            mat-stroked-button
+            type="button"
+            (click)="resetZones(kind)"
+            [disabled]="kind === 'heartRate' && !settingsForm.controls.maxHeartRate.value"
+        >
+            Reset to {{ kind === "heartRate" ? 5 : 7 }} zones
+        </button>
+    </div>
+</ng-template>

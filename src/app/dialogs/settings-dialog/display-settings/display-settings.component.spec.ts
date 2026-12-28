@@ -5,7 +5,7 @@ import { MatButtonToggleGroupHarness, MatButtonToggleHarness } from "@angular/ma
 import { MatCheckboxHarness } from "@angular/material/checkbox/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { IDashboardLayoutConfig } from "../../../../common/common.interfaces";
+import { IDashboardLayoutConfig, IDisplayConfig } from "../../../../common/common.interfaces";
 import { ConfigManagerService } from "../../../../common/services/config-manager.service";
 import {
     DEFAULT_LANDSCAPE_LAYOUT,
@@ -559,6 +559,49 @@ describe("DisplaySettingsComponent", (): void => {
 
                 expect(emitSpy).toHaveBeenCalledWith(true);
             });
+        });
+    });
+
+    describe("graph tile and background plots", (): void => {
+        it("should return the stored configuration unchanged", (): void => {
+            const { graph, backgroundPlots }: IDisplayConfig = createMockConfig().display;
+
+            expect(component.getGraphConfig()).toEqual(graph);
+            expect(component.getBackgroundPlotsConfig()).toEqual(backgroundPlots);
+        });
+
+        it("should return the chosen metrics and styles", (): void => {
+            component.settingsForm.controls.graphMetrics.patchValue({ power: false, pace: true });
+            component.settingsForm.controls.heartRateStyle.setValue("zones");
+            component.settingsForm.controls.backgroundPlots.patchValue({ pace: true });
+
+            expect(component.getGraphConfig()).toMatchObject({
+                metrics: ["heartRate", "pace"],
+                heartRateStyle: "zones",
+                powerStyle: "line",
+            });
+            expect(component.getBackgroundPlotsConfig().pace).toBe(true);
+        });
+
+        it("should allow three metrics at most", (): void => {
+            const { graphMetrics }: DisplaySettingsComponent["settingsForm"]["controls"] =
+                component.settingsForm.controls;
+
+            graphMetrics.patchValue({ pace: true });
+
+            expect(graphMetrics.controls.strokeRate.disabled).toBe(true);
+            expect(graphMetrics.controls.pace.enabled).toBe(true);
+
+            graphMetrics.controls.power.setValue(false);
+
+            expect(graphMetrics.controls.strokeRate.enabled).toBe(true);
+            expect(component.getGraphConfig().metrics).toEqual(["heartRate", "pace"]);
+        });
+
+        it("should need at least one metric", (): void => {
+            component.settingsForm.controls.graphMetrics.patchValue({ power: false, heartRate: false });
+
+            expect(component.settingsForm.valid).toBe(false);
         });
     });
 });

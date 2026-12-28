@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { IHeartRate } from "../../../common/common.interfaces";
+import { Config, IHeartRate, ITrainingConfig } from "../../../common/common.interfaces";
 
 import { HeartRateTileComponent } from "./heart-rate-tile.component";
 
@@ -149,6 +149,50 @@ describe("HeartRateTileComponent", (): void => {
             await fixture.whenStable();
 
             expect(fixture.nativeElement.querySelectorAll("mat-icon").length).toBe(1);
+        });
+    });
+
+    describe("intensity", (): void => {
+        const render = async (
+            training: Partial<ITrainingConfig>,
+            contactDetected: boolean = true,
+        ): Promise<void> => {
+            fixture.componentRef.setInput("training", { ...new Config().general.training, ...training });
+            fixture.componentRef.setInput("heartRateData", {
+                heartRate: 174,
+                contactDetected,
+                batteryLevel: 90,
+            });
+            fixture.detectChanges();
+            await fixture.whenStable();
+        };
+        const query = (selector: string): HTMLElement | null => fixture.nativeElement.querySelector(selector);
+
+        it("should show zone and percentage and move the battery next to the label", async (): Promise<void> => {
+            await render({ maxHeartRate: 200, heartRateZoneLimits: [120, 140, 160, 180] });
+
+            expect(query(".intensity")?.textContent?.trim()).toBe("Z4 · 87%");
+            expect(query(".label .battery")?.classList).not.toContain("corner");
+        });
+
+        it("should show only the percentage without zones", async (): Promise<void> => {
+            await render({ maxHeartRate: 200 });
+
+            expect(query(".intensity")?.textContent?.trim()).toBe("87%");
+            expect(query(".zone-dot")).toBeNull();
+        });
+
+        it("should keep the battery in the corner without a maximum heart rate", async (): Promise<void> => {
+            await render({ heartRateZoneLimits: [120, 140] });
+
+            expect(query(".intensity")).toBeNull();
+            expect(query(".battery")?.classList).toContain("corner");
+        });
+
+        it("should show no intensity without a reading", async (): Promise<void> => {
+            await render({ maxHeartRate: 200 }, false);
+
+            expect(query(".intensity")).toBeNull();
         });
     });
 });

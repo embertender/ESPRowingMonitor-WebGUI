@@ -6,6 +6,7 @@ import { SwUpdate } from "@angular/service-worker";
 import { BehaviorSubject, EMPTY, of } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Config } from "../../../common/common.interfaces";
 import { SpinnerOverlay } from "../../../common/overlay/spinner-overlay.service";
 import { ConfigManagerService } from "../../../common/services/config-manager.service";
 import { ErgConnectionService } from "../../../common/services/ergometer/erg-connection.service";
@@ -203,6 +204,8 @@ describe("SettingsDialogComponent tabs", (): void => {
                 orientationLock: "auto",
             }),
             getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+            getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+            getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
         } as unknown as ReturnType<typeof component.displaySettings>);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(createMockRowingForm(false)),
@@ -296,5 +299,52 @@ describe("SettingsDialogComponent tabs", (): void => {
 
         component.currentTabIndex.set(2);
         expect(component.isSaveButtonEnabled()).toBe(true);
+    });
+
+    describe("zones tab", (): void => {
+        const training = { ...new Config().general.training, maxHeartRate: 190 };
+        const setupZones = (dirty: boolean): void => {
+            setupMockChildComponents(component);
+            vi.spyOn(component, "zoneSettings").mockReturnValue({
+                getForm: vi.fn().mockReturnValue({ dirty }),
+                getTrainingConfig: vi.fn().mockReturnValue(training),
+            } as unknown as ReturnType<typeof component.zoneSettings>);
+        };
+
+        it("should save the zones and leave the other settings alone", async (): Promise<void> => {
+            setupZones(true);
+            component.onZoneFormValidityChange(true);
+            component.currentTabIndex.set(3);
+            expect(component.isSaveButtonEnabled()).toBe(true);
+
+            await component.saveSettings();
+
+            expect(mockConfigManagerService.setGroup).toHaveBeenCalledOnce();
+            expect(mockConfigManagerService.setGroup).toHaveBeenCalledWith("general", { training });
+        });
+
+        it("should not enable saving without changes or with invalid zones", (): void => {
+            component.currentTabIndex.set(3);
+
+            setupZones(false);
+            component.onZoneFormValidityChange(true);
+            expect(component.isSaveButtonEnabled()).toBe(false);
+
+            setupZones(true);
+            component.onZoneFormValidityChange(false);
+            expect(component.isSaveButtonEnabled()).toBe(false);
+        });
+
+        it("should pass on the credentials that are typed in the General tab", (): void => {
+            vi.spyOn(component, "generalSettings").mockReturnValue({
+                getForm: vi
+                    .fn()
+                    .mockReturnValue(
+                        createMockGeneralForm(true, { intervalsApiKey: "typed", intervalsAthleteId: "i1" }),
+                    ),
+            } as unknown as ReturnType<typeof component.generalSettings>);
+
+            expect(component.readIntervalsCredentials()).toEqual({ apiKey: "typed", athleteId: "i1" });
+        });
     });
 });

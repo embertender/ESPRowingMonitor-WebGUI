@@ -813,10 +813,16 @@ describe("DashboardComponent", (): void => {
             expect(component.tileEntries().get("unknown" as DashboardTileId)).toBeUndefined();
         });
 
-        it("should contain label, icon and rowingData for a rowingData-only tile with icon", (): void => {
+        it("should contain history and displayConfig for a tile with a background plot", (): void => {
             const inputs = component.tileEntries().get("pace")?.inputs;
 
-            expect(Object.keys(inputs ?? {}).sort()).toEqual(["icon", "label", "rowingData"]);
+            expect(Object.keys(inputs ?? {}).sort()).toEqual([
+                "displayConfig",
+                "history",
+                "icon",
+                "label",
+                "rowingData",
+            ]);
             expect(inputs?.rowingData).toBe(component.rowingData());
             expect(inputs?.label).toBe("Pace");
             expect(inputs?.icon).toBe("speed");
@@ -861,12 +867,19 @@ describe("DashboardComponent", (): void => {
             expect(inputs?.icon).toBe("timer");
         });
 
-        it("should contain label, icon and heartRateData for heart rate tile", (): void => {
+        it("should contain heart rate, zones and history for heart rate tile", (): void => {
             heartRateDataSubject.next(mockHeartRateData);
 
             const inputs = component.tileEntries().get("heartRate")?.inputs;
 
-            expect(Object.keys(inputs ?? {}).sort()).toEqual(["heartRateData", "icon", "label"]);
+            expect(Object.keys(inputs ?? {}).sort()).toEqual([
+                "displayConfig",
+                "heartRateData",
+                "history",
+                "icon",
+                "label",
+                "training",
+            ]);
             expect(inputs?.heartRateData).toBe(component.heartRateData());
             expect(inputs?.label).toBe("Heart Rate");
             expect(inputs?.icon).toBe("ecg_heart");

@@ -20,13 +20,16 @@ import {
     IDisplayConfig,
     IDisplayLayoutConfig,
     IHeartRate,
+    ITrainingConfig,
     OrientationLock,
 } from "../../common/common.interfaces";
 import { ConfigManagerService } from "../../common/services/config-manager.service";
 import { ErgConnectionService } from "../../common/services/ergometer/erg-connection.service";
+import { MetricHistoryService } from "../../common/services/metric-history.service";
 import { MetricsService } from "../../common/services/metrics.service";
 import { SessionManagerService } from "../../common/services/session-manager.service";
 import { UtilsService } from "../../common/services/utils.service";
+import { IMetricSample } from "../../common/utils/metric-history";
 
 import {
     DASHBOARD_TILE_DEFINITIONS,
@@ -113,6 +116,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     readonly gridRows: Signal<number>;
     readonly rowingData: Signal<ICalculatedMetrics>;
     readonly deviceName: Signal<string | undefined>;
+    readonly training: Signal<ITrainingConfig>;
 
     readonly tileEntries: Signal<
         ReadonlyMap<DashboardTileId, { component: Type<DashboardTileComponent>; inputs: TileComponentInputs }>
@@ -182,6 +186,8 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         elapseTime: (): number => this.elapseTime(),
         displayConfig: (): IDisplayConfig => this.displayConfig(),
         deviceName: (): string | undefined => this.deviceName(),
+        training: (): ITrainingConfig => this.training(),
+        history: (): ReadonlyArray<IMetricSample> => this.metricHistory.samples(),
     };
 
     private readonly isDeviceOrientationPortrait: Signal<boolean>;
@@ -196,12 +202,20 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         private configManager: ConfigManagerService,
         private breakpointObserver: BreakpointObserver,
         private ergConnectionService: ErgConnectionService,
+        private metricHistory: MetricHistoryService,
     ) {
         this.displayConfig = toSignal(
             this.configManager.configChanged$.pipe(map((config: Config): IDisplayConfig => config.display)),
             {
                 requireSync: true,
             },
+        );
+
+        this.training = toSignal(
+            this.configManager.configChanged$.pipe(
+                map((config: Config): ITrainingConfig => config.general.training),
+            ),
+            { requireSync: true },
         );
 
         this.deviceName = toSignal(

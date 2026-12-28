@@ -1,0 +1,77 @@
+<mat-card appearance="filled" [class.single]="strips().length === 1">
+    <div class="header">
+        <div class="label">
+            <mat-icon aria-hidden="true">{{ titleIcon() }}</mat-icon>
+            <span class="title">{{ title() }}</span>
+        </div>
+        <button
+            type="button"
+            class="range"
+            (click)="toggleRange()"
+            [attr.aria-label]="isRecentOnly() ? 'Show the whole session' : 'Show the last 5 minutes'"
+        >
+            <span [class.active]="isRecentOnly()">5 min</span>
+            <span [class.active]="!isRecentOnly()">All</span>
+        </button>
+    </div>
+    <div class="strips">
+        @for (strip of strips(); track strip.metric) {
+            <section class="strip" [attr.data-metric]="strip.metric" [style.--series-color]="strip.color">
+                <div class="reading">
+                    @if (strips().length > 1) {
+                        <span class="name"><span class="dot"></span>{{ strip.label }}</span>
+                    }
+                    @if (strip.note; as note) {
+                        <span class="note">
+                            @if (strip.zoneColor; as zoneColor) {
+                                <span class="dot" [style.background]="zoneColor"></span>
+                            }
+                            {{ note }}
+                        </span>
+                    }
+                    <span class="value">
+                        {{ strip.value }}
+                        @if (strip.unit) {
+                            <span class="unit">{{ strip.unit }}</span>
+                        }
+                    </span>
+                </div>
+                <div class="plot">
+                    @for (zone of strip.zones; track zone.name) {
+                        <div
+                            class="zone"
+                            [class.current]="zone.isCurrent"
+                            [style.--zone-color]="zone.color"
+                            [style.bottom.%]="zone.bottom"
+                            [style.height.%]="zone.height"
+                        >
+                            <span class="zone-name">{{ zone.name }}</span>
+                        </div>
+                    }
+                    @for (tick of strip.ticks; track tick.position) {
+                        <span
+                            class="tick"
+                            [class.line]="!strip.zones.length"
+                            [style.bottom.%]="tick.position"
+                        >
+                            <span class="tick-label">{{ tick.label }}</span>
+                        </span>
+                    }
+                    <svg
+                        [attr.viewBox]="viewBox"
+                        preserveAspectRatio="none"
+                        role="img"
+                        [attr.aria-label]="strip.label + ' over time'"
+                    >
+                        <path [class.on-zones]="strip.zones.length" [attr.d]="strip.path" />
+                    </svg>
+                </div>
+            </section>
+        }
+    </div>
+    <div class="time-axis" aria-hidden="true">
+        @for (tick of timeTicks(); track tick.label) {
+            <span [style.left.%]="tick.position">{{ tick.label }}</span>
+        }
+    </div>
+</mat-card>

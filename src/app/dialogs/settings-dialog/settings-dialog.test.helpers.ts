@@ -422,6 +422,8 @@ export const setupMockChildComponents: (
             mode: "off",
             windowSize: 3,
         }),
+        getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+        getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
     } as unknown as ReturnType<typeof component.displaySettings>);
 
     component.onDisplayFormValidityChange(true);
@@ -459,6 +461,8 @@ export const setupCleanGeneralAndDisplayForms: (component: SettingsDialogCompone
             mode: "off",
             windowSize: 3,
         }),
+        getGraphConfig: vi.fn().mockReturnValue(new Config().display.graph),
+        getBackgroundPlotsConfig: vi.fn().mockReturnValue(new Config().display.backgroundPlots),
     } as unknown as ReturnType<typeof component.displaySettings>);
 
     component.onGeneralFormValidityChange(false);
