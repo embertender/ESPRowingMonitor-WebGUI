@@ -5,6 +5,7 @@ import {
     buildPlotPaths,
     getLinearPosition,
     getPlotSegments,
+    getSlidingTimeRange,
     getTimeRange,
     getTimeTicks,
     getValueRange,
@@ -49,6 +50,14 @@ describe("metric plot", (): void => {
             expect(getTimeRange(samples, false)).toEqual({ min: 0, max: 1000 });
         });
 
+        it("should end a sliding range at the newest sample from the start", (): void => {
+            expect(getSlidingTimeRange(createSamples(11, (): number => 1))).toEqual({ min: -290, max: 10 });
+            expect(getSlidingTimeRange(createSamples(1001, (): number => 1))).toEqual({
+                min: 700,
+                max: 1000,
+            });
+        });
+
         it.each([
             [60, [0, 15, 30, 45, 60]],
             [300, [0, 60, 120, 180, 240, 300]],
@@ -80,6 +89,29 @@ describe("metric plot", (): void => {
             expect(segment[0].time).toBe(99);
         });
 
+        it("should never move points that are already drawn while the time goes on", (): void => {
+            const samples = createSamples(700, (time: number): number => 150 + 40 * Math.sin(time * 1.7));
+            const draw = (count: number): Map<number, number> => {
+                const visible = samples.slice(0, count);
+                const segments = getPlotSegments(visible, "power", getSlidingTimeRange(visible));
+
+                return new Map(
+                    segments.flat().map((point: IPlotPoint): [number, number] => [point.time, point.value]),
+                );
+            };
+
+            for (let count = 2; count < samples.length; count++) {
+                const before = draw(count);
+                const settled = [...draw(count + 1)].filter(([time]: [number, number]): boolean =>
+                    before.has(time),
+                );
+
+                expect(
+                    settled.every(([time, value]: [number, number]): boolean => before.get(time) === value),
+                ).toBe(true);
+            }
+        });
+
         it("should limit the points of a long session and still reach both ends", (): void => {
             const [segment]: Array<Array<IPlotPoint>> = getPlotSegments(
                 createSamples(7200, (): number => 150),
@@ -87,7 +119,7 @@ describe("metric plot", (): void => {
                 { min: 0, max: 7199 },
             );
 
-            expect(segment.length).toBeLessThanOrEqual(300);
+            expect(segment.length).toBeLessThanOrEqual(302);
             expect(segment[0].time).toBe(0);
             expect(segment[segment.length - 1].time).toBe(7199);
             expect(segment.every((point: IPlotPoint): boolean => point.value === 150)).toBe(true);
@@ -96,7 +128,15 @@ describe("metric plot", (): void => {
 
     describe("value axis", (): void => {
         it("should not blow up a steady value", (): void => {
-            expect(getValueRange([[{ time: 0, value: 200 }]], "power")).toEqual({ min: 170, max: 230 });
+            expect(getValueRange([[{ time: 0, value: 200 }]], "power")).toEqual({ min: 180, max: 240 });
+        });
+
+        it("should keep the scale while the value moves a little", (): void => {
+            const ranges = [185, 192, 200, 207].map((value: number): string =>
+                JSON.stringify(getValueRange([[{ time: 0, value }]], "power")),
+            );
+
+            expect(new Set(ranges).size).toBe(1);
         });
 
         it("should never go below zero", (): void => {
@@ -114,7 +154,7 @@ describe("metric plot", (): void => {
                 "pace",
             );
 
-            expect(range).toEqual({ min: 120, max: 192 });
+            expect(range).toEqual({ min: 120, max: 200 });
             expect(getLinearPosition(900, range, true)).toBe(0);
             expect(getLinearPosition(120, range, true)).toBe(1);
         });

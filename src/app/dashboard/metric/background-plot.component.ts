@@ -7,7 +7,7 @@ import {
     buildPlotPaths,
     getLinearPosition,
     getPlotSegments,
-    getTimeRange,
+    getSlidingTimeRange,
     getValueRange,
     IPlotPaths,
     PLOT_SIZE,
@@ -78,7 +78,7 @@ export class BackgroundPlotComponent {
     );
     readonly paths: Signal<IPlotPaths> = computed((): IPlotPaths => {
         const { metric, samples }: IBackgroundPlot = this.plot();
-        const timeRange = getTimeRange(samples, true);
+        const timeRange = getSlidingTimeRange(samples);
         const segments = getPlotSegments(samples, metric, timeRange);
         const valueRange = getValueRange(segments, metric);
 

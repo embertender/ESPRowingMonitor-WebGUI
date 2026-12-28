@@ -8,8 +8,11 @@ export const RECENT_SECONDS = 300;
 const MIN_SECONDS = 60;
 /** Upper bound for the points of one line; long sessions are averaged down to it. */
 const MAX_POINTS = 300;
-/** Samples averaged on both sides of a point: a value only changes once per stroke, which draws as stairs. */
-const SMOOTHING = 2;
+/**
+ * Earlier samples averaged into a point: a value only changes once per stroke, which draws as stairs. Later
+ * samples are left out on purpose, so a point never moves again once it is drawn.
+ */
+const SMOOTHING = 4;
 /** A slower pace than this multiple of the fastest one (e.g. the first stroke) is drawn at the bottom. */
 const MAX_PACE_FACTOR = 1.6;
 
@@ -40,6 +43,13 @@ export const getTimeRange = (samples: ReadonlyArray<IMetricSample>, isRecentOnly
     return { min, max: Math.max(end, min + MIN_SECONDS) };
 };
 
+/** Fixed five minutes that end at the newest sample: the plot grows from the right edge and moves left. */
+export const getSlidingTimeRange = (samples: ReadonlyArray<IMetricSample>): IAxisRange => {
+    const max = samples[samples.length - 1]?.time ?? 0;
+
+    return { min: max - RECENT_SECONDS, max };
+};
+
 const average = (values: ReadonlyArray<number>): number =>
     values.reduce((sum: number, value: number): number => sum + value, 0) / values.length;
 
@@ -52,12 +62,16 @@ export const getPlotSegments = (
     metric: HistoryMetric,
     range: IAxisRange,
 ): Array<Array<IPlotPoint>> => {
+    // groups are tied to the session time, not to the first visible sample, so they stay the same while the
+    // time range moves on
+    const bucketSeconds = Math.max(1, Math.ceil((range.max - range.min) / MAX_POINTS));
+    const smoothing = Math.max(SMOOTHING, bucketSeconds - 1);
     const segments: Array<Array<IPlotPoint>> = [];
     let isGap = true;
-    let count = 0;
 
     samples.forEach((sample: IMetricSample): void => {
-        if (sample.time < range.min || sample.time > range.max) {
+        // samples just before the range still count towards the average of the first visible points
+        if (sample.time < range.min - 2 * smoothing || sample.time > range.max) {
             return;
         }
 
@@ -73,33 +87,38 @@ export const getPlotSegments = (
             isGap = false;
         }
         segments[segments.length - 1].push({ time: sample.time, value });
-        count++;
     });
 
-    const bucketSize = Math.max(1, Math.ceil(count / MAX_POINTS));
+    return segments
+        .map((segment: Array<IPlotPoint>): Array<IPlotPoint> => {
+            const smoothed = segment
+                .map((point: IPlotPoint, index: number): IPlotPoint => ({
+                    time: point.time,
+                    value: average(
+                        segment
+                            .slice(Math.max(0, index - smoothing), index + 1)
+                            .map((earlier: IPlotPoint): number => earlier.value),
+                    ),
+                }))
+                .filter((point: IPlotPoint): boolean => point.time >= range.min);
 
-    return segments.map((segment: Array<IPlotPoint>): Array<IPlotPoint> => {
-        const points: Array<IPlotPoint> = [];
-        for (let start = 0; start < segment.length; start += bucketSize) {
-            const end = Math.min(segment.length, start + bucketSize);
-            const window = segment.slice(Math.max(0, start - SMOOTHING), end + SMOOTHING);
-            points.push({
-                // keep the outer times so the line still reaches both ends of the segment
-                time:
-                    start === 0
-                        ? segment[0].time
-                        : end === segment.length
-                          ? segment[end - 1].time
-                          : (segment[start].time + segment[end - 1].time) / 2,
-                value: average(window.map((point: IPlotPoint): number => point.value)),
-            });
-        }
-
-        return points;
-    });
+            // the last point of every group, plus the first one so the line starts where the segment does
+            return smoothed.filter(
+                (point: IPlotPoint, index: number): boolean =>
+                    bucketSeconds === 1 ||
+                    index === 0 ||
+                    index === smoothed.length - 1 ||
+                    Math.floor(point.time / bucketSeconds) !==
+                        Math.floor(smoothed[index + 1].time / bucketSeconds),
+            );
+        })
+        .filter((segment: Array<IPlotPoint>): boolean => segment.length > 0);
 };
 
-/** Value axis that fits the points, at least as tall as the minimum range of the metric. */
+/**
+ * Value axis that fits the points, at least as tall as the minimum range of the metric. Both ends snap to
+ * coarse steps, so the scale stays put while the value moves a little.
+ */
 export const getValueRange = (
     segments: ReadonlyArray<ReadonlyArray<IPlotPoint>>,
     metric: HistoryMetric,
@@ -113,11 +132,11 @@ export const getValueRange = (
 
     const lowest = values.reduce((a: number, b: number): number => Math.min(a, b));
     const highest = values.reduce((a: number, b: number): number => Math.max(a, b));
-    const max = isInverted ? Math.min(highest, lowest * MAX_PACE_FACTOR) : highest;
-    const missing = Math.max(0, minRange - (max - lowest));
-    const min = Math.max(0, lowest - missing / 2);
+    const step = minRange / 2;
+    const min = Math.floor(lowest / step) * step;
+    const highestShown = isInverted ? Math.min(highest, min * MAX_PACE_FACTOR) : highest;
 
-    return { min, max: Math.max(max, min + minRange) };
+    return { min, max: Math.max(Math.ceil(highestShown / step) * step, min + minRange) };
 };
 
 const VALUE_STEPS: ReadonlyArray<number> = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
