@@ -5,6 +5,8 @@
         "esModuleInterop": true,
         "allowSyntheticDefaultImports": true,
         "strict": true,
+        "experimentalDecorators": true,
+        "useDefineForClassFields": false,
         "outDir": "../out-tsc",
         "baseUrl": "..",
         "sourceMap": false,
