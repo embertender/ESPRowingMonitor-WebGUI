@@ -403,9 +403,14 @@ export class DataRecorderService {
 
                 const records: Array<IExportRecord> = [];
                 let totalWork = 0;
+                let previousStrokeCount = 0;
 
                 for (const metric of metricsEntities) {
-                    totalWork += metric.avgStrokePower * (metric.driveDuration + metric.recoveryDuration);
+                    // a stroke is recorded in several rows (one per second), but its work counts only once
+                    if (metric.strokeCount > previousStrokeCount) {
+                        totalWork += metric.avgStrokePower * (metric.driveDuration + metric.recoveryDuration);
+                        previousStrokeCount = metric.strokeCount;
+                    }
                     records.push({
                         avgStrokePower: metric.avgStrokePower,
                         distance: metric.distance,
