@@ -21,6 +21,8 @@ import { HeartRateService } from "../../common/services/heart-rate/heart-rate.se
 import { MetricsService } from "../../common/services/metrics.service";
 import { SessionManagerService } from "../../common/services/session-manager.service";
 import { UtilsService } from "../../common/services/utils.service";
+import { IWorkoutRun, WorkoutRunnerService } from "../../common/services/workout-runner.service";
+import { IPlannedStep } from "../../common/workout.interfaces";
 
 import {
     DASHBOARD_TILE_DEFINITIONS,
@@ -52,6 +54,8 @@ describe("DashboardComponent", (): void => {
     let configManagerServiceSpy: Pick<ConfigManagerService, "configChanged$" | "getGroup">;
     let configSubject: BehaviorSubject<Config>;
     let breakpointSubject: BehaviorSubject<{ matches: boolean }>;
+    let workoutRun: WritableSignal<IWorkoutRun | undefined>;
+    let stepKey: WritableSignal<number>;
 
     // test data constants
     const mockInitialMetrics: ICalculatedMetrics = createMockMetrics();
@@ -112,6 +116,8 @@ describe("DashboardComponent", (): void => {
         };
 
         breakpointSubject = new BehaviorSubject<{ matches: boolean }>({ matches: false });
+        workoutRun = signal<IWorkoutRun | undefined>(undefined);
+        stepKey = signal(-1);
 
         await TestBed.configureTestingModule({
             imports: [DashboardComponent],
@@ -129,6 +135,7 @@ describe("DashboardComponent", (): void => {
                 },
                 { provide: ConfigManagerService, useValue: configManagerServiceSpy },
                 { provide: HeartRateService, useValue: heartRateServiceSpy },
+                { provide: WorkoutRunnerService, useValue: { run: workoutRun, stepKey, now: signal(0) } },
                 { provide: ErgSettingsService, useValue: ergSettingsServiceSpy },
                 {
                     provide: BreakpointObserver,
@@ -295,6 +302,33 @@ describe("DashboardComponent", (): void => {
         });
     });
 
+    describe("workout strip", (): void => {
+        it("should only be there with a workout", async (): Promise<void> => {
+            await fixture.whenStable();
+            expect(fixture.nativeElement.querySelector("app-workout-strip")).toBeNull();
+
+            const step: IPlannedStep = {
+                id: 1,
+                type: "work",
+                endsBy: "time",
+                duration: 60,
+                note: "",
+                label: "Work",
+            };
+            workoutRun.set({
+                workout: { id: 1, name: "Test", items: [step] },
+                steps: [step],
+                race: undefined,
+                phase: "armed",
+                stepIndex: 0,
+                timings: [],
+                readySince: 0,
+            });
+            await fixture.whenStable();
+            expect(fixture.nativeElement.querySelector("app-workout-strip")).not.toBeNull();
+        });
+    });
+
     describe("metrics averaging", (): void => {
         const setAveragingConfig = (mode: "off" | "performance" | "all", windowSize: number = 3): void => {
             configSubject.next({
@@ -316,6 +350,22 @@ describe("DashboardComponent", (): void => {
             allMetricsSubject.next(metrics2);
 
             expect(component.rowingData()).toEqual(metrics2);
+        });
+
+        it("should start a new average with every step of a workout", (): void => {
+            setAveragingConfig("performance", 3);
+            const row = (strokeCount: number, avgStrokePower: number): number => {
+                allMetricsSubject.next(createMockMetrics({ strokeCount, avgStrokePower, strokeRate: 24 }));
+
+                return component.rowingData().avgStrokePower;
+            };
+            stepKey.set(0);
+            expect(row(1, 100)).toBe(100);
+            expect(row(2, 120)).toBe(110);
+
+            stepKey.set(1);
+            expect(row(3, 200)).toBe(200);
+            expect(row(4, 220)).toBe(210);
         });
 
         it("should average performance metrics when mode is performance", (): void => {

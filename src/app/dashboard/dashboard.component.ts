@@ -29,7 +29,8 @@ import { MetricHistoryService } from "../../common/services/metric-history.servi
 import { MetricsService } from "../../common/services/metrics.service";
 import { SessionManagerService } from "../../common/services/session-manager.service";
 import { UtilsService } from "../../common/services/utils.service";
-import { IMetricSample } from "../../common/utils/metric-history";
+import { IWorkoutRun, WorkoutRunnerService } from "../../common/services/workout-runner.service";
+import { getMetricValues, IMetricSample, MetricValues } from "../../common/utils/metric-history";
 
 import {
     DASHBOARD_TILE_DEFINITIONS,
@@ -45,6 +46,8 @@ import {
 } from "./dashboard-tile-definitions";
 import { DashboardTileDefinition, PlacedDashboardTile } from "./dashboard.interfaces";
 import { SettingsBarComponent } from "./settings-bar/settings-bar.component";
+import { WorkoutStripComponent } from "./workout-strip/workout-strip.component";
+import { buildWorkoutPlot, IWorkoutPlot } from "./workout-strip/workout-strip.view";
 
 type AverageableMetricKey = Exclude<
     keyof ICalculatedMetrics,
@@ -100,7 +103,7 @@ interface ScreenOrientationWithLock extends ScreenOrientation {
     templateUrl: "./dashboard.component.html",
     styleUrls: ["./dashboard.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [SettingsBarComponent, NgComponentOutlet],
+    imports: [SettingsBarComponent, NgComponentOutlet, WorkoutStripComponent],
 })
 export class DashboardComponent implements AfterViewInit, OnDestroy {
     readonly elapseTime: Signal<number> = this.sessionManager.elapsedTime;
@@ -117,6 +120,13 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     readonly rowingData: Signal<ICalculatedMetrics>;
     readonly deviceName: Signal<string | undefined>;
     readonly training: Signal<ITrainingConfig>;
+    readonly isPortrait: Signal<boolean>;
+    readonly history: Signal<ReadonlyArray<IMetricSample>> = this.metricHistory.samples;
+    readonly workoutRun: Signal<IWorkoutRun | undefined> = this.workoutRunner.run;
+    /** Readings of the tiles, so the workout shows the same numbers. */
+    readonly metricValues: Signal<MetricValues> = computed((): MetricValues =>
+        getMetricValues(this.rowingData(), this.heartRateData()),
+    );
 
     readonly tileEntries: Signal<
         ReadonlyMap<DashboardTileId, { component: Type<DashboardTileComponent>; inputs: TileComponentInputs }>
@@ -187,12 +197,16 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         displayConfig: (): IDisplayConfig => this.displayConfig(),
         deviceName: (): string | undefined => this.deviceName(),
         training: (): ITrainingConfig => this.training(),
-        history: (): ReadonlyArray<IMetricSample> => this.metricHistory.samples(),
+        history: (): ReadonlyArray<IMetricSample> => this.history(),
+        workoutPlot: (): IWorkoutPlot | undefined => this.workoutPlot(),
     };
 
     private readonly isDeviceOrientationPortrait: Signal<boolean>;
     private readonly orientationLock: Signal<OrientationLock>;
-    private readonly isPortrait: Signal<boolean>;
+    private readonly workoutPlot: Signal<IWorkoutPlot | undefined> = computed((): IWorkoutPlot | undefined =>
+        buildWorkoutPlot(this.workoutRunner.run(), this.history(), this.training()),
+    );
+    private averagedStep: number = -1;
     private isOrientationLocked: boolean = false;
 
     constructor(
@@ -203,6 +217,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
         private breakpointObserver: BreakpointObserver,
         private ergConnectionService: ErgConnectionService,
         private metricHistory: MetricHistoryService,
+        private workoutRunner: WorkoutRunnerService,
     ) {
         this.displayConfig = toSignal(
             this.configManager.configChanged$.pipe(map((config: Config): IDisplayConfig => config.display)),
@@ -236,6 +251,14 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
                             this.displayConfig().averaging;
 
                         if (mode === "off" || current.strokeRate === 0) {
+                            return [current];
+                        }
+
+                        // strokes of the step before would hide how the new one goes
+                        const step = this.workoutRunner.stepKey();
+                        if (step !== this.averagedStep) {
+                            this.averagedStep = step;
+
                             return [current];
                         }
 

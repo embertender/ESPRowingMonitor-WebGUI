@@ -17,9 +17,10 @@ import {
     IMetricsEntity,
     LapType,
 } from "../database.interfaces";
-import { appDB } from "../utils/app-database";
+import { AppDB, appDB } from "../utils/app-database";
 import { createSessionFitFile } from "../utils/fit-file/fit-file";
 import { downloadFiles } from "../utils/utility.functions";
+import { ISessionWorkoutEntity } from "../workout.interfaces";
 
 @Injectable({
     providedIn: "root",
@@ -37,14 +38,24 @@ export class DataRecorderService {
         return appDB.connectedDevice.put({ deviceName, sessionId });
     }
 
-    addLap(strokeIndex: number, type: LapType, isPause: boolean = false): Promise<number> {
+    addLap(
+        strokeIndex: number,
+        type: LapType,
+        isPause: boolean = false,
+        timeStamp: number = Date.now(),
+    ): Promise<number> {
         return appDB.laps.add({
             sessionId: this.currentSessionId,
-            timeStamp: Date.now(),
+            timeStamp,
             strokeIndex,
             type,
             isPause,
         });
+    }
+
+    /** Stores the workout of the current session and how far it got. */
+    saveSessionWorkout(workout: Omit<ISessionWorkoutEntity, "sessionId">): Promise<number> {
+        return appDB.sessionWorkouts.put({ ...workout, sessionId: this.currentSessionId });
     }
 
     addDeltaTimes(deltaTimes: Array<number>): Promise<number> {
@@ -111,6 +122,7 @@ export class DataRecorderService {
                 appDB.connectedDevice,
                 appDB.laps,
                 appDB.sessionUploads,
+                appDB.sessionWorkouts,
             ],
             async (): Promise<void> => {
                 await Promise.all([
@@ -120,6 +132,7 @@ export class DataRecorderService {
                     appDB.connectedDevice.where({ sessionId }).delete(),
                     appDB.laps.where({ sessionId }).delete(),
                     appDB.sessionUploads.where({ sessionId }).delete(),
+                    appDB.sessionWorkouts.where({ sessionId }).delete(),
                 ]);
             },
         );
@@ -274,6 +287,9 @@ export class DataRecorderService {
 
         return importInto(appDB, blob, {
             overwriteValues: true,
+            acceptVersionDiff:
+                importMeta.data.databaseVersion >= AppDB.oldestImportableVersion &&
+                importMeta.data.databaseVersion < AppDB.dbVersion,
             progressCallback,
         });
     }

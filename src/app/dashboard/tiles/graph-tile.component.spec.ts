@@ -9,6 +9,7 @@ import {
 } from "../../../common/common.interfaces";
 import { ConfigManagerService } from "../../../common/services/config-manager.service";
 import { IMetricSample } from "../../../common/utils/metric-history";
+import { ITargetBand, IWorkoutPlot } from "../workout-strip/workout-strip.view";
 
 import { createMockMetrics } from "./dashboard-tile.test.helpers";
 import { GraphTileComponent } from "./graph-tile.component";
@@ -163,6 +164,83 @@ describe("GraphTileComponent", (): void => {
 
         expect(setGroup).toHaveBeenCalledWith("display", {
             graph: { metrics: ["pace"], heartRateStyle: "line", powerStyle: "line", range: "recent" },
+        });
+    });
+
+    describe("with a workout", (): void => {
+        const showPlot = async (
+            plot: Partial<IWorkoutPlot>,
+            graph: Partial<IDisplayGraphConfig>,
+        ): Promise<void> => {
+            fixture.componentRef.setInput("workoutPlot", {
+                rests: [],
+                bands: [],
+                race: undefined,
+                ...plot,
+            });
+            await render(graph);
+        };
+        const band: ITargetBand = {
+            metric: "power",
+            start: 60,
+            end: 119,
+            min: 200,
+            max: 220,
+            isOpenBelow: false,
+            isOpenAbove: false,
+        };
+        const getBands = (): Array<HTMLElement> => [...element.querySelectorAll<HTMLElement>(".target-band")];
+
+        it("should draw the target from the start of its step and make room for it", async (): Promise<void> => {
+            await showPlot({ bands: [band] }, { metrics: ["power"], range: "all" });
+
+            const [target]: Array<HTMLElement> = getBands();
+            expect(parseFloat(target.style.left)).toBeCloseTo((60 / 119) * 100, 1);
+            expect(parseFloat(target.style.height)).toBeGreaterThan(0);
+            expect(parseFloat(target.style.bottom) + parseFloat(target.style.height)).toBeLessThanOrEqual(
+                100,
+            );
+            expect(text("app-graph-legend")).toEqual(["Target 200–220"]);
+        });
+
+        it("should only draw the target into the graph of its metric", async (): Promise<void> => {
+            await showPlot({ bands: [band] }, { metrics: ["heartRate"] });
+
+            expect(getBands()).toEqual([]);
+            expect(text("app-graph-legend")).toEqual([]);
+        });
+
+        it("should draw a zone target exactly over the zones", async (): Promise<void> => {
+            const zone = { ...band, min: 0, max: 110, isOpenBelow: true };
+            await showPlot({ bands: [zone] }, { metrics: ["power"], powerStyle: "zones" });
+
+            expect(parseFloat(getBands()[0].style.bottom)).toBe(0);
+            expect(parseFloat(getBands()[0].style.height)).toBeCloseTo(100 / 7);
+        });
+
+        it("should add the line of the raced session", async (): Promise<void> => {
+            const race = { label: "21 Dec", samples: history };
+            await showPlot({ race }, { metrics: ["power", "heartRate"] });
+
+            expect(element.querySelectorAll("path.race").length).toBe(2);
+            expect(text("app-graph-legend")).toEqual(["21 Dec", "21 Dec"]);
+        });
+
+        it("should leave out 0 W during rests but not elsewhere", async (): Promise<void> => {
+            fixture.componentRef.setInput(
+                "history",
+                history.map((sample: IMetricSample): IMetricSample => ({
+                    ...sample,
+                    power: sample.time > 60 && sample.time <= 90 ? 0 : sample.power,
+                })),
+            );
+            const countLines = (): number =>
+                element.querySelector("path")!.getAttribute("d")!.match(/M/g)!.length;
+            await showPlot({}, { metrics: ["power"] });
+            expect(countLines()).toBe(1);
+
+            await showPlot({ rests: [{ start: 60, end: 90 }] }, { metrics: ["power"] });
+            expect(countLines()).toBe(2);
         });
     });
 });

@@ -23,6 +23,12 @@ export class ReplayDataRecorderService extends DataRecorderService {
         return this.isReplaySession() ? Promise.resolve(0) : super.addLap(...args);
     }
 
+    override saveSessionWorkout(
+        ...args: Parameters<DataRecorderService["saveSessionWorkout"]>
+    ): Promise<number> {
+        return this.isReplaySession() ? Promise.resolve(0) : super.saveSessionWorkout(...args);
+    }
+
     override async reset(connectedDeviceName?: string): Promise<void> {
         const reset = super.reset(this.replay.isPlaying() ? undefined : connectedDeviceName);
         // the new session id is set synchronously, so mark it before the first row arrives

@@ -1,0 +1,39 @@
+<div class="readings" [class.with-note]="note()">
+    <div class="current">
+        <span class="caption"
+            ><mat-icon aria-hidden="true">{{ icon() }}</mat-icon
+            >{{ name() }}</span
+        >
+        <span class="value"
+            >{{ shownValue() ?? "--" }}<span class="unit">{{ unit() }}</span></span
+        >
+    </div>
+    @if (race(); as reading) {
+        <app-workout-race-value [race]="reading"></app-workout-race-value>
+    }
+    @if (note()) {
+        <div class="note" [class.long]="isLongNote()">
+            <span>{{ note() }}</span>
+        </div>
+    }
+</div>
+<div class="gauge" role="img" [attr.aria-label]="description()">
+    <div class="track"></div>
+    <div class="target" [style.left.%]="band().start" [style.right.%]="band().end"></div>
+    @if (shownValue() !== undefined) {
+        <div class="marker" [style.left.%]="marker()">
+            @if (push(); as direction) {
+                <svg class="arrow" [class]="direction" viewBox="0 0 84 56" aria-hidden="true">
+                    <path d="M4 28H79M56 6l23 22-23 22" />
+                </svg>
+            }
+            <div class="needle"></div>
+        </div>
+    }
+    @if (!range().isOpenBelow) {
+        <span class="limit" [style.left.%]="40">{{ range().min }}</span>
+    }
+    @if (!range().isOpenAbove) {
+        <span class="limit" [style.left.%]="60">{{ range().max }}</span>
+    }
+</div>

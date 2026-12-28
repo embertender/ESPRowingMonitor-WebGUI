@@ -33,7 +33,7 @@ export const HISTORY_METRICS: Readonly<Record<HistoryMetric, IHistoryMetricDefin
     power: {
         label: "Power",
         icon: "bolt",
-        unit: "watt",
+        unit: "W",
         series: "power",
         minRange: 60,
         isInverted: false,
@@ -97,7 +97,17 @@ export const getDriveRatio = (
 ): number | undefined => positiveOrUndefined(metrics.recoveryDuration / metrics.driveDuration);
 
 export const getMetricValues = (
-    metrics: ICalculatedMetrics | undefined,
+    metrics:
+        | Pick<
+              ICalculatedMetrics,
+              | "avgStrokePower"
+              | "speed"
+              | "strokeRate"
+              | "driveDuration"
+              | "recoveryDuration"
+              | "distPerStroke"
+          >
+        | undefined,
     heartRate: IHeartRate | undefined,
 ): MetricValues => {
     const heartRateValue =

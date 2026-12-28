@@ -1,0 +1,50 @@
+:host {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 100%;
+
+    &.dense {
+        gap: 1px;
+    }
+}
+
+.bar {
+    flex: 1 1 0;
+    box-sizing: border-box;
+    min-width: 1px;
+    min-height: 4px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--mat-sys-outline);
+
+    &.work {
+        background: var(--workout-work-color, var(--mat-sys-outline));
+    }
+
+    // no fixed length: until a press on Lap
+    &.open {
+        border: 2px dashed var(--mat-sys-outline);
+        background: transparent;
+    }
+}
+
+:host(.live) .bar {
+    border: 0;
+    background: var(--workout-track-color, var(--mat-sys-outline-variant));
+
+    &.done {
+        background: var(--mat-sys-outline);
+    }
+
+    &.current {
+        min-height: 9px;
+        outline: 2px solid var(--mat-sys-primary);
+    }
+}
+
+.progress {
+    display: block;
+    height: 100%;
+    background: var(--mat-sys-primary);
+}

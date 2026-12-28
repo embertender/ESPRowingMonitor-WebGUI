@@ -30,6 +30,17 @@
     <div class="actions">
         @if (sessionState() !== "running" && sessionState() !== "paused") {
             <button
+                class="workouts-action"
+                matTooltipShowDelay="1000"
+                matTooltip="Workouts"
+                aria-label="Workouts"
+                (click)="openWorkouts()"
+                matButton="tonal"
+            >
+                <mat-icon>assignment</mat-icon>
+                <span class="action-label">Workouts</span>
+            </button>
+            <button
                 class="primary-action"
                 matTooltipShowDelay="1000"
                 matTooltip="Start"
@@ -53,11 +64,18 @@
             </button>
         }
         @if (sessionState() === "running") {
+            <button
+                class="lap-action"
+                matTooltipShowDelay="1000"
+                matTooltip="Lap"
+                (click)="addLap()"
+                matButton="tonal"
+            >
+                <mat-icon>laps</mat-icon>
+                Lap
+            </button>
             <button matTooltipShowDelay="1000" matTooltip="Pause" (click)="pauseSession()" mat-icon-button>
                 <mat-icon>pause</mat-icon>
-            </button>
-            <button matTooltipShowDelay="1000" matTooltip="Lap" (click)="addLap()" mat-icon-button>
-                <mat-icon>laps</mat-icon>
             </button>
         }
         @if (sessionState() === "running" || sessionState() === "paused") {
@@ -66,7 +84,25 @@
             </button>
         }
         <span class="divider" aria-hidden="true"></span>
-        <button matTooltipShowDelay="1000" matTooltip="Logbook" (click)="openLogbook()" mat-icon-button>
+        @if (sessionState() === "running" || sessionState() === "paused") {
+            <button
+                class="in-session"
+                matTooltipShowDelay="1000"
+                matTooltip="Workouts"
+                aria-label="Workouts"
+                (click)="openWorkouts()"
+                mat-icon-button
+            >
+                <mat-icon>assignment</mat-icon>
+            </button>
+        }
+        <button
+            [class.in-session]="sessionState() === 'running' || sessionState() === 'paused'"
+            matTooltipShowDelay="1000"
+            matTooltip="Logbook"
+            (click)="openLogbook()"
+            mat-icon-button
+        >
             <mat-icon>sports_score</mat-icon>
         </button>
         <app-open-settings-button></app-open-settings-button>

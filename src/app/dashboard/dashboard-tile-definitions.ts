@@ -30,6 +30,7 @@ import { StrokeRateTileComponent } from "./tiles/stroke-rate-tile.component";
 import { TimerTileComponent } from "./tiles/timer-tile.component";
 import { TotalStrokesTileComponent } from "./tiles/total-strokes-tile.component";
 import { TotalWorkTileComponent } from "./tiles/total-work-tile.component";
+import { IWorkoutPlot } from "./workout-strip/workout-strip.view";
 
 export interface DashboardContext {
     rowingData: ICalculatedMetrics;
@@ -40,6 +41,8 @@ export interface DashboardContext {
     training: ITrainingConfig;
     /** Samples of the current session, one per second. */
     history: ReadonlyArray<IMetricSample>;
+    /** Targets and the raced session; undefined without a workout. */
+    workoutPlot: IWorkoutPlot | undefined;
 }
 
 /**
@@ -305,7 +308,7 @@ const TILE_REGISTRY = {
         minRowSpan: 1,
         minColumnSpan: 1,
         component: GraphTileComponent,
-        context: ["rowingData", "heartRateData", "displayConfig", "training", "history"],
+        context: ["rowingData", "heartRateData", "displayConfig", "training", "history", "workoutPlot"],
     },
 } satisfies Record<string, TileRegistryEntry>;
 

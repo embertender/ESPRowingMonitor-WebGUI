@@ -1,0 +1,27 @@
+@use "./strip";
+
+:host {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.375em;
+}
+
+.caption {
+    @include strip.caption();
+}
+
+.value {
+    @include strip.reading(2.5em);
+
+    // on one baseline with the larger value beside it
+    line-height: 1.5;
+
+    &.ahead {
+        color: var(--mat-sys-primary);
+    }
+
+    &.behind {
+        color: var(--mat-sys-error);
+    }
+}

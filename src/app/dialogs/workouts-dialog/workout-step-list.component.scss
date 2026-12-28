@@ -1,0 +1,158 @@
+@use "./dialog-page";
+
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.items {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.repeat {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 16px;
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+}
+
+.repeat-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding-left: 8px;
+
+    app-value-stepper {
+        flex: 0 0 152px;
+    }
+}
+
+.repeat-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.repeat-actions {
+    display: flex;
+    margin-left: auto;
+}
+
+.step {
+    @include dialog-page.focus-ring();
+
+    display: grid;
+    flex: none;
+    grid-template-columns: 12px 7em 6em minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    min-height: 58px;
+    padding: 6px 16px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: var(--app-background);
+    color: var(--mat-sys-on-surface);
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+
+    &:focus-visible {
+        outline-offset: -4px;
+    }
+
+    &.selected {
+        border-color: var(--mat-sys-primary);
+    }
+}
+
+.effort {
+    display: flex;
+    align-items: flex-end;
+    height: 32px;
+
+    > span {
+        width: 100%;
+        border-radius: 3px;
+        background: var(--mat-sys-outline);
+
+        &.work {
+            background: var(--mat-sys-primary);
+        }
+    }
+}
+
+.type {
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.length {
+    font-size: 1.25rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.note {
+    display: block;
+    overflow: hidden;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.empty {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: auto;
+    padding: 24px;
+    text-align: center;
+}
+
+.empty-title {
+    font-size: 1.625rem;
+    font-weight: 600;
+}
+
+.add {
+    padding-top: 10px;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.add-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+
+    --mat-button-outlined-horizontal-padding: 14px;
+}
+
+@media (max-width: 599px) {
+    .step {
+        grid-template-columns: 10px 5.6em 4.6em minmax(0, 1fr);
+        gap: 8px;
+        padding: 6px 10px;
+    }
+
+    .type,
+    .length {
+        font-size: 1rem;
+    }
+
+    .target {
+        font-size: 0.875rem;
+    }
+}

@@ -153,6 +153,20 @@ path {
     &.on-zones {
         stroke: var(--mat-sys-on-surface);
     }
+
+    &.race {
+        stroke: var(--mat-sys-on-surface-variant);
+        stroke-dasharray: 6 5;
+        stroke-width: 2px;
+    }
+}
+
+.target-band {
+    position: absolute;
+    box-sizing: border-box;
+    border: solid var(--mat-sys-primary);
+    border-width: 2px 0;
+    background: color-mix(in srgb, var(--mat-sys-primary) 22%, transparent);
 }
 
 .zone {
@@ -227,6 +241,7 @@ path {
 
 @container (max-width: 260px) {
     .range,
+    app-graph-legend,
     .name {
         display: none;
     }

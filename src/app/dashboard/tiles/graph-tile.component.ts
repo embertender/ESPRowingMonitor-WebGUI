@@ -39,6 +39,7 @@ import {
     getValueRange,
     getValueTicks,
     IAxisRange,
+    IPlotPoint,
     PLOT_SIZE,
 } from "../../../common/utils/metric-plot";
 import { SecondsToTimePipe } from "../../../common/utils/seconds-to-time.pipe";
@@ -50,6 +51,10 @@ import {
     getZonePosition,
     ZoneBounds,
 } from "../../../common/utils/training-zones";
+import { formatRange } from "../../../common/utils/workout";
+import { ITargetBand, IWorkoutPlot } from "../workout-strip/workout-strip.view";
+
+import { GraphLegendComponent } from "./graph-legend.component";
 
 interface IGraphTick {
     /** Percent from the bottom (value axis) or from the left (time axis). */
@@ -65,6 +70,14 @@ interface IGraphZone {
     readonly isCurrent: boolean;
 }
 
+/** Target of a workout step, in percent of the plot. */
+interface IGraphBand {
+    readonly left: number;
+    readonly width: number;
+    readonly bottom: number;
+    readonly height: number;
+}
+
 interface IGraphStrip {
     readonly metric: HistoryMetric;
     readonly label: string;
@@ -76,18 +89,22 @@ interface IGraphStrip {
     readonly zones: ReadonlyArray<IGraphZone>;
     readonly ticks: ReadonlyArray<IGraphTick>;
     readonly path: string;
+    readonly bands: ReadonlyArray<IGraphBand>;
+    readonly target: string | undefined;
+    /** Line of the raced session. */
+    readonly racePath: string;
 }
 
 /**
  * History of up to three metrics on one time axis. Every metric gets its own strip and scale, because values
- * like watt and bpm cannot share an axis. Heart rate and power can be drawn on their zones instead.
+ * like watts and bpm cannot share an axis. Heart rate and power can be drawn on their zones instead.
  */
 @Component({
     selector: "app-graph-tile",
     templateUrl: "./graph-tile.component.html",
     styleUrls: ["./graph-tile.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [MatCard, MatIcon],
+    imports: [GraphLegendComponent, MatCard, MatIcon],
 })
 export class GraphTileComponent {
     readonly label: InputSignal<string> = input.required<string>();
@@ -98,6 +115,7 @@ export class GraphTileComponent {
     readonly training: InputSignal<ITrainingConfig> = input.required<ITrainingConfig>();
     readonly history: InputSignal<ReadonlyArray<IMetricSample>> =
         input.required<ReadonlyArray<IMetricSample>>();
+    readonly workoutPlot: InputSignal<IWorkoutPlot | undefined> = input<IWorkoutPlot | undefined>();
 
     readonly viewBox: string = `0 0 ${PLOT_SIZE} ${PLOT_SIZE}`;
 
@@ -140,6 +158,12 @@ export class GraphTileComponent {
     private readonly timeRange: Signal<IAxisRange> = computed((): IAxisRange =>
         getTimeRange(this.history(), this.isRecentOnly()),
     );
+    private readonly shownHistory: Signal<ReadonlyArray<IMetricSample>> = computed(
+        (): ReadonlyArray<IMetricSample> => this.withoutRestPower(this.history()),
+    );
+    private readonly shownRace: Signal<ReadonlyArray<IMetricSample>> = computed(
+        (): ReadonlyArray<IMetricSample> => this.withoutRestPower(this.workoutPlot()?.race?.samples ?? []),
+    );
     /** The same readings as the metric tiles show, so both always agree. */
     private readonly currentValues: Signal<MetricValues> = computed((): MetricValues =>
         getMetricValues(this.rowingData(), this.heartRateData()),
@@ -163,8 +187,12 @@ export class GraphTileComponent {
         const bounds = this.getZoneBounds(metric);
         const current = this.currentValues()[metric];
         const isZoneGraph = bounds !== undefined && this.isZoneStyle(metric);
-        const segments = getPlotSegments(this.history(), metric, this.timeRange());
-        const valueRange = getValueRange(segments, metric);
+        const segments = getPlotSegments(this.shownHistory(), metric, this.timeRange());
+        const raceSegments = getPlotSegments(this.shownRace(), metric, this.timeRange());
+        const targets = this.getTargets(metric);
+        const lastTarget = targets[targets.length - 1] as ITargetBand | undefined;
+        const allSegments = [...segments, ...raceSegments, ...GraphTileComponent.toPoints(targets)];
+        const valueRange = getValueRange(allSegments, metric);
         const toPosition = isZoneGraph
             ? (value: number): number => getZonePosition(value, bounds)
             : (value: number): number => getLinearPosition(value, valueRange, definition.isInverted);
@@ -186,10 +214,59 @@ export class GraphTileComponent {
             zones: isZoneGraph ? GraphTileComponent.buildZones(bounds, currentZone) : [],
             ticks: isZoneGraph
                 ? GraphTileComponent.buildZoneTicks(bounds)
-                : segments.length > 0
+                : allSegments.length > 0
                   ? GraphTileComponent.buildLineTicks(valueRange, definition, unitFactor)
                   : [],
             path: buildPlotPaths(segments, this.timeRange(), toPosition).line,
+            bands: targets.map((target: ITargetBand): IGraphBand => this.buildBand(target, toPosition)),
+            target:
+                lastTarget !== undefined
+                    ? formatRange(lastTarget, lastTarget.metric).replace(/ \w+$/, "")
+                    : undefined,
+            racePath: buildPlotPaths(raceSegments, this.timeRange(), toPosition).line,
+        };
+    }
+
+    /** Standing still during a rest is no reading: 0 W would squeeze the target into a thin line. */
+    private withoutRestPower(samples: ReadonlyArray<IMetricSample>): ReadonlyArray<IMetricSample> {
+        const rests = this.workoutPlot()?.rests ?? [];
+
+        if (rests.length === 0) {
+            return samples;
+        }
+
+        return samples.map((sample: IMetricSample): IMetricSample =>
+            sample.power === 0 &&
+            rests.some(
+                (rest: { start: number; end: number }): boolean =>
+                    // the first stroke is only measured after the rest is over
+                    sample.time > rest.start && sample.time <= rest.end + 2,
+            )
+                ? { ...sample, power: undefined }
+                : sample,
+        );
+    }
+
+    /** Targets of the metric that are at least partly within the shown time. */
+    private getTargets(metric: HistoryMetric): ReadonlyArray<ITargetBand> {
+        const { min, max }: IAxisRange = this.timeRange();
+
+        return (this.workoutPlot()?.bands ?? []).filter(
+            (band: ITargetBand): boolean => band.metric === metric && band.end > min && band.start < max,
+        );
+    }
+
+    private buildBand(target: ITargetBand, toPosition: (value: number) => number): IGraphBand {
+        const { min, max }: IAxisRange = this.timeRange();
+        const toX = (time: number): number => Math.min(1, Math.max(0, (time - min) / (max - min))) * 100;
+        const bottom = target.isOpenBelow ? 0 : toPosition(target.min) * 100;
+        const top = target.isOpenAbove ? 100 : toPosition(target.max) * 100;
+
+        return {
+            left: toX(target.start),
+            width: toX(target.end) - toX(target.start),
+            bottom,
+            height: top - bottom,
         };
     }
 
@@ -221,6 +298,14 @@ export class GraphTileComponent {
         }
 
         return zone !== undefined ? `Z${zone + 1}` : undefined;
+    }
+
+    /** Corners of the targets, so the value axis has room for them. */
+    private static toPoints(targets: ReadonlyArray<ITargetBand>): Array<Array<IPlotPoint>> {
+        return targets.map((target: ITargetBand): Array<IPlotPoint> => [
+            { time: target.start, value: target.isOpenBelow ? target.max : target.min },
+            { time: target.end, value: target.isOpenAbove ? target.min : target.max },
+        ]);
     }
 
     private static buildZones(

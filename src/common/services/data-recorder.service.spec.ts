@@ -412,6 +412,7 @@ describe("DataRecorderService", (): void => {
                     appDB.connectedDevice,
                     appDB.laps,
                     appDB.sessionUploads,
+                    appDB.sessionWorkouts,
                 ],
                 expect.any(Function),
             );
@@ -601,7 +602,7 @@ describe("DataRecorderService", (): void => {
             const exportedData = JSON.parse(await createdBlobs[0].text());
             expect(exportedData.formatName).toBe("dexie");
             expect(exportedData.data.databaseName).toBe("ESPRowingMonitorDB");
-            expect(exportedData.data.tables).toHaveLength(6);
+            expect(exportedData.data.tables).toHaveLength(8);
         });
 
         it("should include test data with correct sessionId in exported JSON", async (): Promise<void> => {

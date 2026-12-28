@@ -11,7 +11,7 @@ import { MatTooltipHarness } from "@angular/material/tooltip/testing";
 import { By } from "@angular/platform-browser";
 import { BehaviorSubject, of } from "rxjs";
 import { map } from "rxjs/operators";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, Mock, vi } from "vitest";
 
 import { BleServiceFlag, LogLevel } from "../../../common/ble.interfaces";
 import {
@@ -34,6 +34,8 @@ import { IntervalsIcuService } from "../../../common/services/intervals-icu.serv
 import { MetricsService } from "../../../common/services/metrics.service";
 import { SessionManagerService } from "../../../common/services/session-manager.service";
 import { UtilsService } from "../../../common/services/utils.service";
+import { WorkoutRunnerService } from "../../../common/services/workout-runner.service";
+import { WorkoutsDialogComponent } from "../../dialogs/workouts-dialog/workouts-dialog.component";
 import { ConnectErgButtonComponent } from "../toolbar-buttons/connect-erg-button.component";
 
 import { SettingsBarComponent } from "./settings-bar.component";
@@ -58,6 +60,7 @@ describe("SettingsBarComponent", (): void => {
     let mockConfigManagerService: Pick<ConfigManagerService, "configChanged$">;
     let mockHeartRateService: Pick<HeartRateService, "discover">;
 
+    let pressLap: Mock;
     let mockIntervalsIcuService: Pick<IntervalsIcuService, "getUploadedSessionIds$">;
 
     let batteryLevelSubject: BehaviorSubject<number>;
@@ -192,6 +195,8 @@ describe("SettingsBarComponent", (): void => {
             close: vi.fn(),
         });
 
+        pressLap = vi.fn().mockReturnValue(false);
+
         await TestBed.configureTestingModule({
             imports: [SettingsBarComponent],
             providers: [
@@ -206,6 +211,7 @@ describe("SettingsBarComponent", (): void => {
                 { provide: ConfigManagerService, useValue: mockConfigManagerService },
                 { provide: HeartRateService, useValue: mockHeartRateService },
                 { provide: IntervalsIcuService, useValue: mockIntervalsIcuService },
+                { provide: WorkoutRunnerService, useValue: { pressLap } },
             ],
         }).compileComponents();
 
@@ -680,6 +686,32 @@ describe("SettingsBarComponent", (): void => {
             component.addLap();
             expect(mockSessionManagerService.addLap).toHaveBeenCalled();
         });
+
+        it("should end the step of a workout instead", (): void => {
+            pressLap.mockReturnValue(true);
+            component.addLap();
+
+            expect(pressLap).toHaveBeenCalled();
+            expect(mockSessionManagerService.addLap).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("workouts button", (): void => {
+        it.each(["stopped", "running", "paused"] as Array<SessionState>)(
+            "should open the workouts while the session is %s",
+            async (state: SessionState): Promise<void> => {
+                mockSessionState.set(state);
+                fixture.detectChanges();
+
+                const button = await loader.getHarness(MatButtonHarness.with({ text: /^assignment/ }));
+                await button.click();
+
+                expect(mockMatDialog.open).toHaveBeenCalledWith(
+                    WorkoutsDialogComponent,
+                    expect.objectContaining({ disableClose: true }),
+                );
+            },
+        );
     });
 
     describe("as part of user interactions", (): void => {
@@ -760,7 +792,7 @@ describe("SettingsBarComponent", (): void => {
             it("should trigger addLap method", async (): Promise<void> => {
                 vi.spyOn(component, "addLap");
 
-                const button = await loader.getHarness(MatButtonHarness.with({ text: "laps" }));
+                const button = await loader.getHarness(MatButtonHarness.with({ text: /Lap$/ }));
                 expect(button).not.toBeNull();
 
                 await button.click();
@@ -768,7 +800,7 @@ describe("SettingsBarComponent", (): void => {
             });
 
             it("should have correct tooltip", async (): Promise<void> => {
-                const button = await loader.getHarness(MatButtonHarness.with({ text: "laps" }));
+                const button = await loader.getHarness(MatButtonHarness.with({ text: /Lap$/ }));
                 expect(button).not.toBeNull();
 
                 const tooltip = await button.host();
@@ -780,7 +812,7 @@ describe("SettingsBarComponent", (): void => {
                 mockSessionState.set("stopped");
                 fixture.detectChanges();
 
-                const buttons = await loader.getAllHarnesses(MatButtonHarness.with({ text: "laps" }));
+                const buttons = await loader.getAllHarnesses(MatButtonHarness.with({ text: /Lap$/ }));
                 expect(buttons.length).toBe(0);
             });
         });

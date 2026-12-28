@@ -1,0 +1,92 @@
+<span class="section-label">Steps</span>
+<div class="items">
+    @for (item of items(); track item.id) {
+        @if (asRepeat(item); as repeat) {
+            <div class="repeat" role="group" [attr.aria-label]="'Repeat ' + repeat.count + ' times'">
+                <div class="repeat-header">
+                    <mat-icon aria-hidden="true">repeat</mat-icon>
+                    <span class="repeat-title">Repeat</span>
+                    <app-value-stepper
+                        label="rounds"
+                        [value]="repeat.count"
+                        [max]="99"
+                        (valueChange)="changeRepeat(repeat, { count: $event })"
+                    ></app-value-stepper>
+                    <mat-checkbox
+                        [checked]="repeat.isLastRestSkipped"
+                        (change)="changeRepeat(repeat, { isLastRestSkipped: $event.checked })"
+                        >Skip the last rest</mat-checkbox
+                    >
+                    <span class="repeat-actions">
+                        <button
+                            mat-icon-button
+                            aria-label="Move the block up"
+                            [disabled]="!canMove(repeat, -1)"
+                            (click)="move(repeat, -1)"
+                        >
+                            <mat-icon>arrow_upward</mat-icon>
+                        </button>
+                        <button
+                            mat-icon-button
+                            aria-label="Move the block down"
+                            [disabled]="!canMove(repeat, 1)"
+                            (click)="move(repeat, 1)"
+                        >
+                            <mat-icon>arrow_downward</mat-icon>
+                        </button>
+                        <button mat-icon-button aria-label="Delete the block" (click)="remove(repeat)">
+                            <mat-icon>delete</mat-icon>
+                        </button>
+                    </span>
+                </div>
+                @for (step of repeat.steps; track step.id) {
+                    <ng-container *ngTemplateOutlet="stepRow; context: { $implicit: step }"></ng-container>
+                }
+            </div>
+        } @else {
+            <ng-container *ngTemplateOutlet="stepRow; context: { $implicit: item }"></ng-container>
+        }
+    } @empty {
+        <div class="empty">
+            <span class="empty-title">Add your first step</span>
+            <span>Pick one below, or add a repeat block for intervals</span>
+        </div>
+    }
+</div>
+<div class="add">
+    <span>{{ selectedId() !== undefined ? "Add after the selected step" : "Add a step" }}</span>
+    <div class="add-buttons">
+        @for (type of types; track type) {
+            <button matButton="outlined" (click)="addStep(type)">
+                <mat-icon>add</mat-icon>
+                {{ labels[type] }}
+            </button>
+        }
+        <button matButton="outlined" (click)="addRepeat()">
+            <mat-icon>add</mat-icon>
+            Repeat block
+        </button>
+    </div>
+</div>
+
+<ng-template #stepRow let-step>
+    <button
+        type="button"
+        class="step"
+        [class.selected]="step.id === selectedId()"
+        [attr.aria-pressed]="step.id === selectedId()"
+        (click)="selected.emit(step.id)"
+    >
+        <span class="effort" aria-hidden="true">
+            <span [class.work]="step.type === 'work'" [style.height.%]="getEffort(step)"></span>
+        </span>
+        <span class="type">{{ $any(labels)[step.type] }}</span>
+        <span class="length">{{ getLength(step) }}</span>
+        <span class="target">
+            {{ getTarget(step) }}
+            @if (step.note) {
+                <span class="note">{{ step.note }}</span>
+            }
+        </span>
+    </button>
+</ng-template>

@@ -109,6 +109,7 @@ export class SessionManagerService {
     );
 
     private hasSeenNonZeroSpeed: boolean = false;
+    private isAutomationSuspended: boolean = false;
     private readonly resetAutoLap$: Subject<void> = new Subject<void>();
 
     private indicateStop$: Observable<SessionState> = this.sessionState$.pipe(
@@ -195,6 +196,23 @@ export class SessionManagerService {
         void this.dataRecorder.addLap(this.currentStrokeCount(), "manual");
         this.lapCount.update((count: number): number => count + 1);
         this.snackBar.open(`Lap ${this.lapCount()}`, "Dismiss", { duration: 3000 });
+    }
+
+    /** Seconds of the session without pauses, more precise than the signal that changes once per second. */
+    getElapsedSeconds(): number {
+        return this.stopwatch.elapsedSeconds();
+    }
+
+    /** During a workout its steps decide about laps, and standing still is a rest instead of a pause. */
+    suspendAutomation(isSuspended: boolean): void {
+        if (this.isAutomationSuspended === isSuspended) {
+            return;
+        }
+
+        this.isAutomationSuspended = isSuspended;
+        // count the next automatic lap and the next standstill from here
+        this.hasSeenNonZeroSpeed = false;
+        this.resetAutoLap$.next();
     }
 
     start(timeOffset: number = 0): void {
@@ -331,7 +349,7 @@ export class SessionManagerService {
                 withLatestFrom(this.configManager.configChanged$),
                 filter(
                     ([, config]: [ICalculatedMetrics, Config]): boolean =>
-                        config.general.session.autoLap !== "off",
+                        config.general.session.autoLap !== "off" && !this.isAutomationSuspended,
                 ),
                 filter(([metrics, config]: [ICalculatedMetrics, Config]): boolean => {
                     const currentValue =
@@ -366,7 +384,12 @@ export class SessionManagerService {
     private setupAutoPause(): void {
         this.metricsService.rawMetrics$
             .pipe(
-                filter((): boolean => this.autoPauseEnabled() && this.sessionState() === "running"),
+                filter(
+                    (): boolean =>
+                        this.autoPauseEnabled() &&
+                        !this.isAutomationSuspended &&
+                        this.sessionState() === "running",
+                ),
                 takeUntilDestroyed(),
             )
             .subscribe((metrics: IRawCalculatedMetrics): void => {

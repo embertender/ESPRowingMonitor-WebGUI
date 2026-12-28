@@ -398,5 +398,23 @@ describe("SessionManagerService", (): void => {
 
             expect(mockDataRecorderService.addLap).toHaveBeenCalledWith(4, "time");
         });
+
+        it("should not add laps during a workout and count from its end afterwards", (): void => {
+            configSubject.next(withSessionConfig({ autoLap: "time", autoLapValue: 1 }));
+            service.start();
+            rawMetricsSubject.next({ ...mockRawMetrics, rawStrokeCount: 1, rawDistance: 950 });
+            service.suspendAutomation(true);
+
+            vi.advanceTimersByTime(150000);
+            rawMetricsSubject.next({ ...mockRawMetrics, rawStrokeCount: 2, rawDistance: 1900 });
+            service.suspendAutomation(false);
+            vi.advanceTimersByTime(30000);
+            rawMetricsSubject.next({ ...mockRawMetrics, rawStrokeCount: 3, rawDistance: 2850 });
+            expect(mockDataRecorderService.addLap).not.toHaveBeenCalled();
+
+            vi.advanceTimersByTime(31000);
+            rawMetricsSubject.next({ ...mockRawMetrics, rawStrokeCount: 4, rawDistance: 3800 });
+            expect(mockDataRecorderService.addLap).toHaveBeenCalledExactlyOnceWith(4, "time");
+        });
     });
 });

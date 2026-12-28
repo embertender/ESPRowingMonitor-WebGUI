@@ -1,0 +1,105 @@
+@use "./dialog-page";
+
+@include dialog-page.page();
+
+h2 {
+    flex: 1;
+}
+
+.rows {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+}
+
+article {
+    @include dialog-page.card();
+
+    display: grid;
+    flex: none;
+    grid-template-columns: minmax(180px, 1.1fr) minmax(120px, 1.5fr) 150px 190px auto;
+    align-items: center;
+    gap: 16px 24px;
+    padding: 24px 20px;
+}
+
+h3 {
+    overflow: hidden;
+    margin: 0 0 4px;
+    font-size: 1.625rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+}
+
+.name {
+    min-width: 0;
+}
+
+.soft {
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.profile {
+    height: 50px;
+}
+
+.total {
+    display: flex;
+    flex-direction: column;
+    white-space: nowrap;
+}
+
+.duration {
+    font-size: 1.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.empty {
+    margin: auto;
+    padding: 24px;
+    text-align: center;
+}
+
+p {
+    margin: 8px 12px;
+}
+
+@media (max-width: 1099px) {
+    article {
+        grid-template-columns: 1fr auto;
+    }
+
+    .profile {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .total {
+        text-align: right;
+    }
+}
+
+@media (max-width: 599px) {
+    article {
+        padding: 16px;
+    }
+
+    app-race-menu,
+    .actions {
+        grid-column: 1 / -1;
+    }
+
+    .soft {
+        font-size: 0.875rem;
+    }
+}

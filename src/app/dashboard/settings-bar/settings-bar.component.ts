@@ -23,8 +23,10 @@ import { ErgSettingsService } from "../../../common/services/ergometer/erg-setti
 import { IntervalsIcuService } from "../../../common/services/intervals-icu.service";
 import { SessionManagerService } from "../../../common/services/session-manager.service";
 import { UtilsService } from "../../../common/services/utils.service";
+import { WorkoutRunnerService } from "../../../common/services/workout-runner.service";
 import { BatteryLevelPipe } from "../../../common/utils/battery-level.pipe";
 import { LogbookDialogComponent } from "../../dialogs/logbook-dialog/logbook-dialog.component";
+import { WorkoutsDialogComponent } from "../../dialogs/workouts-dialog/workouts-dialog.component";
 import { ConnectErgButtonComponent } from "../toolbar-buttons/connect-erg-button.component";
 import { ConnectHeartRateButtonComponent } from "../toolbar-buttons/connect-heart-rate-button.component";
 import { OpenSettingsButtonComponent } from "../toolbar-buttons/open-settings-button.component";
@@ -82,7 +84,21 @@ export class SettingsBarComponent {
         private utils: UtilsService,
         private destroyRef: DestroyRef,
         private intervalsIcuService: IntervalsIcuService,
+        private workoutRunner: WorkoutRunnerService,
     ) {}
+
+    openWorkouts(): void {
+        this.dialog.open(WorkoutsDialogComponent, {
+            autoFocus: false,
+            // the editor asks before it drops changes
+            disableClose: true,
+            panelClass: "full-screen-dialog",
+            width: "100vw",
+            maxWidth: "100vw",
+            height: "100dvh",
+            maxHeight: "100dvh",
+        });
+    }
 
     openLogbook(): void {
         this.utils.mainSpinner().open();
@@ -117,8 +133,11 @@ export class SettingsBarComponent {
         this.sessionManager.pause();
     }
 
+    /** During a workout the button ends the current step. */
     addLap(): void {
-        this.sessionManager.addLap();
+        if (!this.workoutRunner.pressLap()) {
+            this.sessionManager.addLap();
+        }
     }
 
     stopSession(): void {

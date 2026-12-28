@@ -36,7 +36,7 @@
         <mat-form-field subscriptSizing="dynamic">
             <mat-label>FTP (optional)</mat-label>
             <input matInput type="number" inputmode="numeric" formControlName="ftp" />
-            <span matTextSuffix>watt</span>
+            <span matTextSuffix>W</span>
             <mat-error>Enter a value from 1 to 1000, or leave it empty</mat-error>
         </mat-form-field>
         <ng-container
@@ -64,7 +64,7 @@
                     />
                     <span>{{ unit }}</span>
                     @if (kind === "power" && settingsForm.controls.ftp.value; as ftp) {
-                        <span class="hint">{{ (limit.value * ftp) / 100 | number: "1.0-0" }} watt</span>
+                        <span class="hint">{{ (limit.value * ftp) / 100 | number: "1.0-0" }} W</span>
                     }
                 </li>
             }

@@ -1,0 +1,83 @@
+<header>
+    <button mat-icon-button aria-label="Back to the workouts" (click)="closed.emit()">
+        <mat-icon>arrow_back</mat-icon>
+    </button>
+    <input
+        #name
+        class="name"
+        type="text"
+        maxlength="40"
+        autocomplete="off"
+        placeholder="New workout"
+        aria-label="Name of the workout"
+        [value]="draft().name"
+        (input)="rename(name.value)"
+    />
+    <span class="space"></span>
+    <button matButton="outlined" [disabled]="!hasChanges() || steps().length === 0" (click)="save()">
+        {{ hasChanges() || steps().length === 0 ? "Save" : "Saved" }}
+    </button>
+    <button matButton="filled" [disabled]="!canStart() || steps().length === 0" (click)="start()">
+        <mat-icon>play_arrow</mat-icon>
+        Start
+    </button>
+</header>
+<div class="panels">
+    <section class="overview">
+        <div class="heading">
+            <span class="section-label">Whole workout</span>
+            <span>
+                <span class="duration">{{ duration() }}</span>
+                {{ durationHint() }}
+            </span>
+        </div>
+        <div class="profile">
+            <app-workout-profile [steps]="steps()" [training]="training()"></app-workout-profile>
+        </div>
+    </section>
+    <app-workout-step-list
+        [items]="draft().items"
+        [selectedId]="selectedId()"
+        [training]="training()"
+        (edited)="apply($event)"
+        (selected)="selectedId.set($event)"
+    ></app-workout-step-list>
+    <section class="settings">
+        @if (selectedStep(); as step) {
+            <app-workout-step-settings
+                [step]="step"
+                [training]="training()"
+                (changed)="changeStep($event)"
+            ></app-workout-step-settings>
+            <div class="step-actions">
+                <button
+                    mat-icon-button
+                    aria-label="Move the step up"
+                    [disabled]="!canMoveUp()"
+                    (click)="move(-1)"
+                >
+                    <mat-icon>arrow_upward</mat-icon>
+                </button>
+                <button
+                    mat-icon-button
+                    aria-label="Move the step down"
+                    [disabled]="!canMoveDown()"
+                    (click)="move(1)"
+                >
+                    <mat-icon>arrow_downward</mat-icon>
+                </button>
+                <span class="space"></span>
+                <button matButton="outlined" (click)="duplicate()">
+                    <mat-icon>content_copy</mat-icon>
+                    Duplicate
+                </button>
+                <button class="delete" matButton="outlined" (click)="remove()">
+                    <mat-icon>delete</mat-icon>
+                    Delete
+                </button>
+            </div>
+        } @else {
+            <p>Select a step to change it</p>
+        }
+    </section>
+</div>

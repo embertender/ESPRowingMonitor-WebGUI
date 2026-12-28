@@ -1,0 +1,52 @@
+@use "./strip";
+
+:host {
+    display: flex;
+    flex: 1;
+    gap: 1em 2em;
+    min-width: 0;
+}
+
+:host(.portrait) {
+    flex-wrap: wrap;
+}
+
+.reading {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.45em;
+}
+
+.caption {
+    @include strip.caption();
+}
+
+.value {
+    @include strip.reading(3.4em);
+}
+
+.detail {
+    color: var(--strip-soft);
+    font-size: 1.3em;
+    white-space: nowrap;
+}
+
+.verdict {
+    color: var(--mat-sys-primary);
+    font-weight: 600;
+
+    &.low {
+        color: var(--strip-low);
+    }
+
+    &.high {
+        color: var(--mat-sys-error);
+    }
+}
+
+.note {
+    --note-lines: 4;
+
+    @include strip.note();
+}

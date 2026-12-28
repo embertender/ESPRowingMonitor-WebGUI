@@ -21,6 +21,12 @@
                     @if (strips().length > 1) {
                         <span class="name"><span class="dot"></span>{{ strip.label }}</span>
                     }
+                    @if (strip.target; as target) {
+                        <app-graph-legend kind="target" [text]="'Target ' + target"></app-graph-legend>
+                    }
+                    @if (strip.racePath && workoutPlot()?.race; as race) {
+                        <app-graph-legend kind="race" [text]="race.label"></app-graph-legend>
+                    }
                     @if (strip.note; as note) {
                         <span class="note">
                             @if (strip.zoneColor; as zoneColor) {
@@ -48,6 +54,15 @@
                             <span class="zone-name">{{ zone.name }}</span>
                         </div>
                     }
+                    @for (band of strip.bands; track $index) {
+                        <div
+                            class="target-band"
+                            [style.left.%]="band.left"
+                            [style.width.%]="band.width"
+                            [style.bottom.%]="band.bottom"
+                            [style.height.%]="band.height"
+                        ></div>
+                    }
                     @for (tick of strip.ticks; track tick.position) {
                         <span
                             class="tick"
@@ -63,6 +78,9 @@
                         role="img"
                         [attr.aria-label]="strip.label + ' over time'"
                     >
+                        @if (strip.racePath) {
+                            <path class="race" [attr.d]="strip.racePath" />
+                        }
                         <path [class.on-zones]="strip.zones.length" [attr.d]="strip.path" />
                     </svg>
                 </div>

@@ -1,0 +1,78 @@
+<div class="content">
+    <div class="time">
+        <span class="step-name" role="status">{{ time().label }}</span>
+        <span class="clock">{{ time().value }}</span>
+        <span class="hint">{{ time().hint }}</span>
+    </div>
+
+    <div class="middle">
+        @if (waitingText(); as text) {
+            <div class="message">
+                <span class="title">{{ text.title }}</span>
+                <span class="detail">{{ text.detail }}</span>
+            </div>
+            @if (race(); as reading) {
+                <app-workout-race-value [race]="reading"></app-workout-race-value>
+            }
+        } @else if (run().phase === "finished") {
+            <div class="message">
+                <span class="title">Workout complete</span>
+                <span class="detail">{{ summary() }}</span>
+            </div>
+        } @else if (step(); as running) {
+            @if (target(); as target) {
+                <app-workout-gauge
+                    [metric]="target.metric"
+                    [value]="values()[target.metric]"
+                    [range]="target.range"
+                    [race]="race()"
+                    [note]="running.note"
+                ></app-workout-gauge>
+            } @else if (running.type === "rest") {
+                <app-workout-rest
+                    [class.portrait]="isPortrait()"
+                    [last]="lastWork()"
+                    [race]="race()"
+                    [heartRate]="heartRate()"
+                    [peakHeartRate]="peakHeartRate()"
+                    [note]="running.note"
+                ></app-workout-rest>
+            } @else {
+                @if (race(); as reading) {
+                    <app-workout-race-value [race]="reading"></app-workout-race-value>
+                }
+                @if (running.note) {
+                    <div class="note" [class.long]="isLongNote()">
+                        <span>{{ running.note }}</span>
+                    </div>
+                } @else {
+                    <span class="no-target">No target</span>
+                }
+            }
+        }
+    </div>
+
+    @if (next(); as next) {
+        <div class="next">
+            <span class="caption"
+                ><mat-icon aria-hidden="true">arrow_forward</mat-icon>{{ next.caption }}</span
+            >
+            <span class="next-title">{{ next.title }}</span>
+            <span class="hint">{{ next.detail }}</span>
+        </div>
+    }
+
+    @if (run().phase === "armed") {
+        <button class="remove" mat-icon-button aria-label="Remove workout" (click)="remove()">
+            <mat-icon>close</mat-icon>
+        </button>
+    }
+</div>
+<div class="profile">
+    <app-workout-profile
+        [steps]="run().steps"
+        [training]="training()"
+        [current]="current()"
+        [progress]="progress()"
+    ></app-workout-profile>
+</div>

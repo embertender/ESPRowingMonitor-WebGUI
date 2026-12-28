@@ -1,3 +1,5 @@
+@use "@angular/material" as mat;
+
 @use "../../../flex-layout-mixins.scss" as flex-layout;
 
 :host {
@@ -119,6 +121,28 @@ mat-toolbar {
         margin: 0 4px;
         background-color: var(--mat-sys-outline-variant);
     }
+
+    // easy to hit while rowing, and far enough away from Pause and Stop
+    .lap-action {
+        @include mat.button-overrides(
+            (
+                tonal-container-height: 52px,
+                tonal-container-shape: 26px,
+                tonal-container-color: var(--mat-sys-primary-container),
+                tonal-label-text-color: var(--mat-sys-on-primary-container),
+                tonal-label-text-size: 1.25rem,
+                tonal-label-text-weight: 700,
+            )
+        );
+
+        min-width: 116px;
+        margin-right: 16px;
+
+        @media (min-width: 1000px) {
+            min-width: 148px;
+            margin-right: 28px;
+        }
+    }
 }
 
 // phones: keep icons and indicators, drop the text next to them
@@ -134,6 +158,17 @@ mat-toolbar {
         padding: 0 8px;
     }
 
+    // the row has no space left for them next to the large lap button
+    .actions .in-session {
+        display: none;
+    }
+
+    .actions .lap-action {
+        min-width: 92px;
+        margin-right: 12px;
+    }
+
+    .actions .workouts-action,
     .actions .primary-action {
         min-width: 0;
         padding: 0 10px;

@@ -541,5 +541,22 @@ describe("SessionManagerService", (): void => {
 
             expect(service.sessionState()).toBe("paused");
         });
+
+        it("should not pause while a workout suspends it", (): void => {
+            service.start();
+            service.suspendAutomation(true);
+            rawMetricsSubject.next({ ...mockRawMetrics, rawStrokeCount: 1, rawDistance: 500, speed: 3.5 });
+            rawMetricsSubject.next({ ...mockRawMetrics, rawStrokeCount: 1, rawDistance: 500, speed: 0 });
+            expect(service.sessionState()).toBe("running");
+
+            // standing still when the workout ends is not a new stop either
+            service.suspendAutomation(false);
+            rawMetricsSubject.next({ ...mockRawMetrics, rawStrokeCount: 1, rawDistance: 500, speed: 0 });
+            expect(service.sessionState()).toBe("running");
+
+            rawMetricsSubject.next({ ...mockRawMetrics, rawStrokeCount: 2, rawDistance: 1000, speed: 3.5 });
+            rawMetricsSubject.next({ ...mockRawMetrics, rawStrokeCount: 2, rawDistance: 1000, speed: 0 });
+            expect(service.sessionState()).toBe("paused");
+        });
     });
 });

@@ -1,0 +1,87 @@
+@use "@angular/material" as mat;
+
+:host {
+    @include mat.button-toggle-overrides(
+        (
+            background-color: var(--app-background),
+            selected-state-background-color: var(--mat-sys-primary),
+            selected-state-text-color: var(--mat-sys-on-primary),
+            divider-color: var(--mat-sys-outline-variant),
+            height: 44px,
+            shape: 22px,
+        )
+    );
+
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.section-label:not(:first-child) {
+    margin-top: 8px;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    mat-button-toggle-group {
+        flex: 1;
+    }
+
+    .ends-by {
+        flex: none;
+    }
+}
+
+mat-button-toggle {
+    flex: 1 1 auto;
+    font-size: 0.9375rem;
+    font-weight: 600;
+
+    --mat-button-toggle-label-text-size: 0.9375rem;
+}
+
+label:not(.section-label) {
+    flex: 1;
+    min-width: 0;
+    color: var(--mat-sys-on-surface-variant);
+
+    app-value-stepper {
+        color: var(--mat-sys-on-surface);
+    }
+}
+
+.soft {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.9375rem;
+    white-space: nowrap;
+}
+
+input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: 10px;
+    background: var(--app-background);
+    color: inherit;
+    font: inherit;
+
+    &:focus {
+        border-color: var(--mat-sys-primary);
+    }
+}
+
+@media (max-width: 599px) {
+    .row {
+        gap: 12px;
+    }
+
+    /* All five step types and all seven zones have to fit the width, see also styles.scss */
+    mat-button-toggle {
+        --mat-button-toggle-label-text-size: clamp(0.75rem, 3.4vw, 0.9375rem);
+    }
+}

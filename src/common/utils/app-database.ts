@@ -8,9 +8,12 @@ import {
     IMetricsEntity,
     ISessionUploadEntity,
 } from "../database.interfaces";
+import { ISessionWorkoutEntity, IWorkout } from "../workout.interfaces";
 
 export class AppDB extends Dexie {
-    static dbVersion: number = 4;
+    static dbVersion: number = 5;
+    /** Oldest version whose backups can be imported as they are: later versions only added tables. */
+    static readonly oldestImportableVersion: number = 4;
 
     connectedDevice!: Table<IConnectedDeviceEntity, number>;
     deltaTimes!: Table<IDeltaTimesEntity, number>;
@@ -18,6 +21,8 @@ export class AppDB extends Dexie {
     laps!: Table<ILapEntity, number>;
     sessionData!: Table<IMetricsEntity, number>;
     sessionUploads!: Table<ISessionUploadEntity, number>;
+    sessionWorkouts!: Table<ISessionWorkoutEntity, number>;
+    workouts!: Table<IWorkout, number>;
 
     private upgradeProgressCallback: ((processed: number, total: number) => void) | undefined;
 
@@ -82,13 +87,18 @@ export class AppDB extends Dexie {
                 console.log("Version 3 migration completed");
             });
 
-        this.version(AppDB.dbVersion).stores({
+        this.version(4).stores({
             deltaTimes: "&timeStamp, sessionId",
             handleForces: "&timeStamp, sessionId, [sessionId+strokeId]",
             sessionData: "&timeStamp, sessionId",
             connectedDevice: "&sessionId",
             laps: "&timeStamp, sessionId",
             sessionUploads: "&sessionId",
+        });
+
+        this.version(AppDB.dbVersion).stores({
+            workouts: "&id",
+            sessionWorkouts: "&sessionId, workoutId",
         });
     }
 

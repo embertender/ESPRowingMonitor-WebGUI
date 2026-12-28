@@ -1,0 +1,43 @@
+// Shared by the list and the editor, which both fill the whole dialog.
+
+@mixin page() {
+    :host {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        box-sizing: border-box;
+        height: 100%;
+        padding: 0 8px 8px;
+        background: var(--app-background);
+        color: var(--mat-sys-on-surface);
+        font-size: 1rem;
+    }
+
+    header {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 10px;
+        height: 64px;
+        padding: 0 8px;
+    }
+
+    h2 {
+        margin: 0;
+        font-size: 1.625rem;
+        font-weight: 600;
+    }
+}
+
+@mixin card() {
+    box-sizing: border-box;
+    border-radius: 16px;
+    background: var(--mat-sys-surface-container);
+}
+
+@mixin focus-ring() {
+    &:focus-visible {
+        outline: 2px solid var(--mat-sys-primary) !important;
+        outline-offset: 2px;
+    }
+}

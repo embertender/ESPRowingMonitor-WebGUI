@@ -1,0 +1,164 @@
+@use "./strip";
+
+:host {
+    --strip-soft: var(--mat-sys-on-surface-variant);
+    --strip-low: light-dark(#00639b, #97cbff);
+
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 1em;
+    padding: 1em 1.25em;
+    border-radius: 16px;
+    background: var(--mat-sys-surface-container);
+    color: var(--mat-sys-on-surface);
+    // 16px on a tablet of 1280 x 800
+    font-size: clamp(10px, min(1.25vw, 2vh), 28px);
+}
+
+:host(.portrait) {
+    font-size: clamp(9.5px, min(2vw, 1.25vh), 28px);
+}
+
+:host(.waiting) {
+    --strip-soft: var(--mat-sys-on-primary-container);
+    --workout-track-color: color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
+
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+}
+
+.content {
+    display: flex;
+    gap: 2em;
+    min-height: 9.4em;
+}
+
+.time {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.25em;
+    width: 14.4em;
+}
+
+.step-name {
+    @include strip.caption();
+
+    display: block;
+    overflow: hidden;
+    font-size: 1.125em;
+    text-overflow: ellipsis;
+}
+
+.clock {
+    @include strip.reading(5.25em);
+
+    letter-spacing: -0.02em;
+}
+
+.hint {
+    color: var(--strip-soft);
+    font-size: 1.125em;
+    line-height: 1.3;
+}
+
+.middle {
+    display: flex;
+    flex: 1;
+    gap: 2em;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.message {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.6em;
+    min-width: 0;
+
+    .title {
+        font-size: 3.6em;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1;
+    }
+
+    .detail {
+        font-size: 1.4em;
+        line-height: 1.3;
+    }
+}
+
+.note {
+    @include strip.note();
+}
+
+.no-target {
+    margin: auto;
+    color: var(--strip-soft);
+    font-size: 1.75em;
+}
+
+.next {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.375em;
+    box-sizing: border-box;
+    width: 12.5em;
+    padding-left: 1.5em;
+    border-left: 1px solid var(--mat-sys-outline-variant);
+
+    .caption {
+        @include strip.caption();
+    }
+
+    .next-title {
+        font-size: 1.75em;
+        font-weight: 600;
+        line-height: 1.15;
+    }
+}
+
+.remove {
+    flex: none;
+    margin: -0.5em -0.75em 0 -1em;
+}
+
+.profile {
+    height: 1.625em;
+}
+
+// portrait: time and next step side by side, the target below them in full width
+:host(.portrait) .content {
+    flex-wrap: wrap;
+    gap: 1.25em 1em;
+
+    .time {
+        flex: 1;
+        width: auto;
+    }
+
+    .next {
+        border-left: 0;
+    }
+
+    .middle {
+        flex-basis: 100%;
+        order: 1;
+    }
+}
+
+// phones on their side: every line counts
+@media (max-height: 399px) {
+    :host(:not(.portrait)) {
+        padding-block: 0.6em;
+
+        .profile {
+            display: none;
+        }
+    }
+}

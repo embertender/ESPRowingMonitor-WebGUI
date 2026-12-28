@@ -1,0 +1,123 @@
+@use "./dialog-page";
+
+@include dialog-page.page();
+
+.name {
+    flex: 0 1 420px;
+    box-sizing: border-box;
+    min-width: 0;
+    height: 46px;
+    padding: 0 12px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 600;
+
+    &::placeholder {
+        color: var(--mat-sys-on-surface-variant);
+        opacity: 0.7;
+    }
+
+    &:focus {
+        border-color: var(--mat-sys-primary);
+    }
+}
+
+.space {
+    flex: 1;
+}
+
+.panels {
+    display: grid;
+    flex: 1;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.67fr) minmax(400px, 1fr);
+    gap: 8px;
+    min-height: 0;
+}
+
+section,
+app-workout-step-list {
+    @include dialog-page.card();
+
+    min-width: 0;
+    padding: 16px;
+}
+
+.overview {
+    grid-column: 1 / -1;
+}
+
+.heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.duration {
+    color: var(--mat-sys-on-surface);
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.profile {
+    --workout-work-color: var(--mat-sys-primary);
+
+    height: 50px;
+    margin-top: 12px;
+}
+
+.settings {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+
+    p {
+        margin: auto;
+        color: var(--mat-sys-on-surface-variant);
+    }
+}
+
+.step-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.delete {
+    --mat-button-outlined-label-text-color: var(--mat-sys-error);
+}
+
+// one column that scrolls as a whole
+@media (max-width: 959px) {
+    .panels {
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+
+        > * {
+            flex: none;
+        }
+    }
+}
+
+@media (max-width: 599px) {
+    header {
+        gap: 6px;
+        padding: 0;
+    }
+
+    header .space {
+        display: none;
+    }
+
+    .name {
+        flex: 1;
+        font-size: 1.125rem;
+    }
+}

@@ -56,9 +56,9 @@ describe("DatabaseMigrationService", (): void => {
 
         describe("when the database is already at the current version", (): void => {
             beforeEach((): void => {
-                // dexie version 4 is stored as IDB version 40
+                // dexie version 5 is stored as IDB version 50
                 vi.spyOn(globalThis.indexedDB, "databases").mockResolvedValue([
-                    { name: DB_NAME, version: 40 },
+                    { name: DB_NAME, version: 50 },
                 ]);
             });
 

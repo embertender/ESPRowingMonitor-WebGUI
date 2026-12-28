@@ -1,4 +1,13 @@
 <app-settings-bar></app-settings-bar>
+@if (workoutRun(); as run) {
+    <app-workout-strip
+        [run]="run"
+        [values]="metricValues()"
+        [training]="training()"
+        [history]="history()"
+        [isPortrait]="isPortrait()"
+    ></app-workout-strip>
+}
 @let entries = tileEntries();
 <div
     class="grid dashboard"

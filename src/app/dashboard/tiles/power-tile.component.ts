@@ -14,7 +14,7 @@ import { MetricComponent } from "../metric/metric.component";
             [icon]="icon()"
             [value]="(rowingData().avgStrokePower | number: '0.0-0') ?? '--'"
             [plot]="plot()"
-            unit="watt"
+            unit="W"
         ></app-metric>
     `,
     changeDetection: ChangeDetectionStrategy.OnPush,

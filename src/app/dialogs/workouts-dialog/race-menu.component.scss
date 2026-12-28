@@ -1,0 +1,67 @@
+@use "./dialog-page";
+
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.caption {
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.trigger {
+    @include dialog-page.focus-ring();
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 12px 0 16px;
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: 12px;
+    background: var(--app-background);
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+}
+
+.none {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+}
+
+.selected {
+    background: var(--mat-sys-secondary-container);
+}
+
+.option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    min-width: min(280px, 60vw);
+}
+
+.date,
+.power {
+    font-weight: 600;
+}
+
+.result {
+    display: flex;
+    flex-direction: column;
+    min-height: 2.6em;
+    padding: 6px 0;
+    text-align: right;
+}
+
+.completed {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.875rem;
+}

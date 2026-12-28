@@ -1,0 +1,105 @@
+<span class="section-label">Step type</span>
+<mat-button-toggle-group
+    aria-label="Step type"
+    hideSingleSelectionIndicator
+    [value]="step().type"
+    (change)="setType($event.value)"
+>
+    @for (type of types; track type) {
+        <mat-button-toggle [value]="type">{{ labels[type] }}</mat-button-toggle>
+    }
+</mat-button-toggle-group>
+
+<span class="section-label">Ends after</span>
+<div class="row">
+    <mat-button-toggle-group
+        class="ends-by"
+        aria-label="Ends after"
+        hideSingleSelectionIndicator
+        [value]="step().endsBy"
+        (change)="changed.emit({ endsBy: $event.value })"
+    >
+        <mat-button-toggle value="time">Time</mat-button-toggle>
+        <mat-button-toggle value="lap">Lap press</mat-button-toggle>
+    </mat-button-toggle-group>
+    @if (step().endsBy === "time") {
+        <app-value-stepper
+            label="time"
+            [isTime]="true"
+            [value]="step().duration"
+            [min]="5"
+            [max]="35999"
+            (valueChange)="changed.emit({ duration: $event })"
+        ></app-value-stepper>
+    }
+</div>
+
+@if (step().type !== "rest") {
+    <span class="section-label">Target</span>
+    <mat-button-toggle-group
+        aria-label="Target"
+        hideSingleSelectionIndicator
+        [value]="target()?.metric ?? 'none'"
+        (change)="setMetric($event.value)"
+    >
+        <mat-button-toggle value="none">None</mat-button-toggle>
+        <mat-button-toggle value="power">Power</mat-button-toggle>
+        <mat-button-toggle value="heartRate">Heart rate</mat-button-toggle>
+    </mat-button-toggle-group>
+    @if (target() !== undefined) {
+        @if (range(); as range) {
+            <div class="row">
+                <label
+                    >From ({{ unit() }})
+                    <app-value-stepper
+                        label="from"
+                        [value]="range.min"
+                        [min]="limits().min"
+                        [max]="limits().max"
+                        [step]="limits().step"
+                        (valueChange)="setLimit({ min: $event })"
+                    ></app-value-stepper>
+                </label>
+                <label
+                    >To ({{ unit() }})
+                    <app-value-stepper
+                        label="to"
+                        [value]="range.max"
+                        [min]="limits().min"
+                        [max]="limits().max"
+                        [step]="limits().step"
+                        (valueChange)="setLimit({ max: $event })"
+                    ></app-value-stepper>
+                </label>
+            </div>
+        }
+        @if (zones().length > 0) {
+            <div class="row">
+                <span class="soft">Or zone</span>
+                <mat-button-toggle-group
+                    aria-label="Zone"
+                    hideSingleSelectionIndicator
+                    [value]="selectedZone()"
+                    (change)="setZone($event.value)"
+                >
+                    @for (zone of zones(); track zone) {
+                        <mat-button-toggle [value]="zone">Z{{ zone + 1 }}</mat-button-toggle>
+                    }
+                </mat-button-toggle-group>
+            </div>
+        }
+        <span class="soft">{{ hint() }}</span>
+    }
+}
+
+<label class="section-label" for="workout-step-note">Note</label>
+<input
+    #note
+    id="workout-step-note"
+    type="text"
+    maxlength="100"
+    autocomplete="off"
+    placeholder="Shown while you do this step"
+    [value]="step().note"
+    (input)="changed.emit({ note: note.value })"
+/>
