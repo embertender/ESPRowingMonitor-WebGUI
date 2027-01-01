@@ -34,6 +34,8 @@ export interface ITargetRange {
     readonly isOpenAbove: boolean;
 }
 
+export type StepOutline = Pick<IWorkoutStep, "type" | "endsBy" | "duration">;
+
 export const isRepeat = (item: WorkoutItem): item is IWorkoutRepeat => "steps" in item;
 
 export const formatDuration = (seconds: number): string => new SecondsToTimePipe().transform(seconds, "pace");
@@ -51,6 +53,13 @@ export const parseDuration = (text: string): number | undefined => {
     return parts.length === 1 ? seconds * 60 : seconds;
 };
 
+/** Type of the rest or recovery at the end of a round, which can be skipped in the last one. */
+export const getFinalPause = (repeat: IWorkoutRepeat): "rest" | "recovery" | undefined => {
+    const type = (repeat.steps[repeat.steps.length - 1] as IWorkoutStep | undefined)?.type;
+
+    return type === "rest" || type === "recovery" ? type : undefined;
+};
+
 /** All steps in the order in which they are rowed. */
 export const getPlannedSteps = (items: ReadonlyArray<WorkoutItem>): Array<IPlannedStep> => {
     const steps = items.flatMap((item: WorkoutItem): Array<IWorkoutStep> => {
@@ -59,9 +68,8 @@ export const getPlannedSteps = (items: ReadonlyArray<WorkoutItem>): Array<IPlann
         }
 
         const rounds = Array.from({ length: item.count }, (): Array<IWorkoutStep> => item.steps).flat();
-        const isRestLast = item.steps[item.steps.length - 1]?.type === "rest";
 
-        return item.isLastRestSkipped && isRestLast ? rounds.slice(0, -1) : rounds;
+        return item.isLastRestSkipped && getFinalPause(item) !== undefined ? rounds.slice(0, -1) : rounds;
     });
     const workCount = steps.filter((step: IWorkoutStep): boolean => step.type === "work").length;
     let workIndex = 0;
@@ -81,6 +89,18 @@ export const getWorkoutSignature = (items: ReadonlyArray<WorkoutItem>): string =
     getPlannedSteps(items)
         .map((step: IPlannedStep): string => `${step.type}:${step.endsBy === "time" ? step.duration : "lap"}`)
         .join("|");
+
+/** The steps a signature was made of, which stay the same when the workout itself is changed later. */
+export const getSignatureSteps = (signature: string): Array<StepOutline> =>
+    signature.split("|").map((part: string): StepOutline => {
+        const [type, length]: Array<string> = part.split(":");
+
+        return {
+            type: type as WorkoutStepType,
+            endsBy: length === "lap" ? "lap" : "time",
+            duration: length === "lap" ? 0 : Number(length),
+        };
+    });
 
 export const getZoneBounds = (
     metric: WorkoutTargetMetric,

@@ -134,5 +134,13 @@ describe("WorkoutsService", (): void => {
             total: 1,
         });
         expect((await service.loadRaceSession(createSession(100))).samples).toHaveLength(31);
+
+        // recorded when a last recovery was never skipped: the signature holds what was rowed
+        const items = [
+            { id: 3, count: 1, isLastRestSkipped: true, steps: [step(1, "recovery", 10)] },
+            step(2, "work", 20),
+        ];
+        const session = createSession(100, { items, signature: "recovery:10|work:20" });
+        expect(await service.loadResult(session)).toMatchObject({ power: 210, completed: 1 });
     });
 });

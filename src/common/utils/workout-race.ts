@@ -1,7 +1,8 @@
 import { IMetricsEntity } from "../database.interfaces";
-import { IPlannedStep, IStepTiming, WorkoutTargetMetric } from "../workout.interfaces";
+import { IStepTiming, WorkoutTargetMetric } from "../workout.interfaces";
 
 import { getMetricValues, IMetricSample } from "./metric-history";
+import { StepOutline } from "./workout";
 
 /** An earlier session of the same workout. */
 export interface IRaceSession {
@@ -142,23 +143,21 @@ export const alignRaceSamples = (
     return aligned;
 };
 
-const isCompleted = (step: IPlannedStep, timing: IStepTiming | undefined): boolean =>
+const isCompleted = (step: StepOutline, timing: IStepTiming | undefined): boolean =>
     timing?.end !== undefined &&
     (step.endsBy === "lap" || timing.end - timing.start >= step.duration - COMPLETION_TOLERANCE);
 
 export const getWorkoutResult = (
-    steps: ReadonlyArray<IPlannedStep>,
+    steps: ReadonlyArray<StepOutline>,
     timings: ReadonlyArray<IStepTiming>,
     samples: ReadonlyArray<IMetricSample>,
 ): IWorkoutResult => {
     const work = steps
-        .map(
-            (step: IPlannedStep, index: number): { step: IPlannedStep; timing: IStepTiming | undefined } => ({
-                step,
-                timing: timings[index],
-            }),
-        )
-        .filter(({ step }: { step: IPlannedStep }): boolean => step.type === "work");
+        .map((step: StepOutline, index: number): { step: StepOutline; timing: IStepTiming | undefined } => ({
+            step,
+            timing: timings[index],
+        }))
+        .filter(({ step }: { step: StepOutline }): boolean => step.type === "work");
     const workSamples = samples.filter((sample: IMetricSample): boolean =>
         work.some(
             ({ timing }: { timing: IStepTiming | undefined }): boolean =>
@@ -170,7 +169,7 @@ export const getWorkoutResult = (
         power: getAverage(workSamples, "power", -Infinity, Infinity),
         heartRate: getAverage(workSamples, "heartRate", -Infinity, Infinity),
         completed: work.filter(
-            ({ step, timing }: { step: IPlannedStep; timing: IStepTiming | undefined }): boolean =>
+            ({ step, timing }: { step: StepOutline; timing: IStepTiming | undefined }): boolean =>
                 isCompleted(step, timing),
         ).length,
         total: work.length,
@@ -179,6 +178,6 @@ export const getWorkoutResult = (
 
 /** An earlier session can only be raced when it got as far as the first work step. */
 export const hasStartedWork = (
-    steps: ReadonlyArray<IPlannedStep>,
+    steps: ReadonlyArray<StepOutline>,
     timings: ReadonlyArray<IStepTiming>,
 ): boolean => timings.some((_: IStepTiming, index: number): boolean => steps[index]?.type === "work");

@@ -51,7 +51,9 @@
                             [style.bottom.%]="zone.bottom"
                             [style.height.%]="zone.height"
                         >
-                            <span class="zone-name">{{ zone.name }}</span>
+                            @if (zone.isNamed) {
+                                <span class="zone-name">{{ zone.name }}</span>
+                            }
                         </div>
                     }
                     @for (band of strip.bands; track $index) {

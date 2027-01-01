@@ -12,11 +12,13 @@
                         [max]="99"
                         (valueChange)="changeRepeat(repeat, { count: $event })"
                     ></app-value-stepper>
-                    <mat-checkbox
-                        [checked]="repeat.isLastRestSkipped"
-                        (change)="changeRepeat(repeat, { isLastRestSkipped: $event.checked })"
-                        >Skip the last rest</mat-checkbox
-                    >
+                    @if (getFinalPause(repeat); as pause) {
+                        <mat-checkbox
+                            [checked]="repeat.isLastRestSkipped"
+                            (change)="changeRepeat(repeat, { isLastRestSkipped: $event.checked })"
+                            >Skip the last {{ pause }}</mat-checkbox
+                        >
+                    }
                     <span class="repeat-actions">
                         <button
                             mat-icon-button

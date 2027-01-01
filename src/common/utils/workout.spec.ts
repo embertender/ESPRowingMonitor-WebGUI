@@ -10,6 +10,7 @@ import {
     getDeviation,
     getEffort,
     getPlannedSteps,
+    getSignatureSteps,
     getTargetRange,
     getTotals,
     getWorkoutSignature,
@@ -62,15 +63,16 @@ describe("workout", (): void => {
             expect(getLabels([{ ...items[1], isLastRestSkipped: false } as WorkoutItem])).toHaveLength(6);
         });
 
-        it("should only skip a rest, not another last step", (): void => {
-            const repeat: WorkoutItem = {
-                id: 1,
-                count: 2,
-                isLastRestSkipped: true,
-                steps: [step(2), step(3, { type: "recovery" })],
-            };
+        it("should also skip the last recovery, but no other last step", (): void => {
+            const repeat = { id: 1, count: 2, isLastRestSkipped: true };
+            const recovery = step(3, { type: "recovery" });
 
-            expect(getLabels([repeat])).toEqual(["Work 1 of 2", "Recovery", "Work 2 of 2", "Recovery"]);
+            expect(getLabels([{ ...repeat, steps: [step(2), recovery] }])).toEqual([
+                "Work 1 of 2",
+                "Recovery",
+                "Work 2 of 2",
+            ]);
+            expect(getLabels([{ ...repeat, steps: [recovery, step(2)] }])).toHaveLength(4);
         });
 
         it("should not number a single work step", (): void => {
@@ -79,6 +81,15 @@ describe("workout", (): void => {
     });
 
     describe("getWorkoutSignature function", (): void => {
+        it("should contain the type and length of every step", (): void => {
+            expect(
+                getSignatureSteps(getWorkoutSignature([step(1), step(2, { type: "rest", endsBy: "lap" })])),
+            ).toEqual([
+                { type: "work", endsBy: "time", duration: 240 },
+                { type: "rest", endsBy: "lap", duration: 0 },
+            ]);
+        });
+
         it("should ignore targets and notes", (): void => {
             const changed = [step(1, { target: range, note: "Relax" })];
 

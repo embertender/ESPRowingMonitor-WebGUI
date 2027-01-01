@@ -16,6 +16,7 @@ import {
     formatDuration,
     formatTarget,
     getEffort,
+    getFinalPause,
     isRepeat,
     STEP_TYPE_LABELS,
     STEP_TYPES,
@@ -59,6 +60,10 @@ export class WorkoutStepListComponent {
 
     asRepeat(item: WorkoutItem): IWorkoutRepeat | undefined {
         return isRepeat(item) ? item : undefined;
+    }
+
+    getFinalPause(repeat: IWorkoutRepeat): "rest" | "recovery" | undefined {
+        return getFinalPause(repeat);
     }
 
     getLength(step: IWorkoutStep): string {

@@ -95,6 +95,7 @@ describe("GraphTileComponent", (): void => {
         ["Power", { metrics: ["power"] }],
         ["Power Zones", { metrics: ["power"], powerStyle: "zones" }],
         ["Heart Rate Zones", { metrics: ["heartRate"], heartRateStyle: "zones" }],
+        ["Heart Rate Zones", { metrics: ["heartRate"], heartRateStyle: "scaledZones" }],
     ] as Array<[string, Partial<IDisplayGraphConfig>]>)(
         "should be named %s when that is the only metric",
         async (title: string, graph: Partial<IDisplayGraphConfig>): Promise<void> => {
@@ -123,6 +124,20 @@ describe("GraphTileComponent", (): void => {
         expect(text(".zone-name")).toEqual(["Z1", "Z2", "Z3", "Z4", "Z5"]);
         expect(text(".zone.current")).toEqual(["Z4"]);
         expect(text(".tick-label")).toEqual(["120", "140", "160", "180"]);
+    });
+
+    it("should draw scaled zones as tall as their range and leave out labels that would overlap", async (): Promise<void> => {
+        fixture.componentRef.setInput("training", { ...training, heartRateZoneLimits: [120, 160, 165, 180] });
+        await render({ metrics: ["heartRate"], heartRateStyle: "scaledZones" });
+
+        const heights = [...element.querySelectorAll<HTMLElement>(".zone")].map((zone: HTMLElement): number =>
+            Math.round(parseFloat(zone.style.height)),
+        );
+
+        expect(heights).toEqual([20, 40, 5, 15, 20]);
+        expect(text(".zone-name")).toEqual(["Z1", "Z2", "Z4", "Z5"]);
+        expect(text(".tick-label")).toEqual(["120", "160", "180"]);
+        expect(text(".zone.current")).toEqual(["Z4"]);
     });
 
     it("should fall back to a line while no zones are set", async (): Promise<void> => {

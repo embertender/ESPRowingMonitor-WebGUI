@@ -265,6 +265,23 @@ describe("WorkoutsDialogComponent", (): void => {
             expect(findButton("Saved").disabled).toBe(true);
         });
 
+        it("should offer to skip the last rest or recovery of a block", async (): Promise<void> => {
+            const getOption = (): string | undefined =>
+                element.querySelector("app-workout-step-list mat-checkbox")?.textContent?.trim();
+
+            await click("New workout");
+            await click("Repeat block");
+            expect(getOption()).toBe("Skip the last rest");
+
+            element.querySelectorAll<HTMLButtonElement>("button.step")[1].click();
+            await settle();
+            await click("Recovery", element.querySelector("app-workout-step-settings")!);
+            expect(getOption()).toBe("Skip the last recovery");
+
+            await click("Work", element.querySelector("app-workout-step-settings")!);
+            expect(getOption()).toBeUndefined();
+        });
+
         it("should move the other limit along when they would cross", async (): Promise<void> => {
             await click("Edit");
             element.querySelector<HTMLButtonElement>(".step")!.click();

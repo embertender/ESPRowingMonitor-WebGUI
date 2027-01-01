@@ -64,6 +64,14 @@ export const getZonePosition = (value: number, bounds: ZoneBounds): number => {
     return (zone + Math.min(1, Math.max(0, share))) / (bounds.length - 1);
 };
 
+/** Height of a value from 0 (bottom) to 1 (top) when every zone is as tall as its range. */
+export const getScaledZonePosition = (value: number, bounds: ZoneBounds): number => {
+    const bottom = bounds[0];
+    const range = bounds[bounds.length - 1] - bottom;
+
+    return range > 0 ? Math.min(1, Math.max(0, (value - bottom) / range)) : 0;
+};
+
 export const getHeartRatePercent = (heartRate: number, maxHeartRate: number): number | undefined =>
     heartRate > 0 && maxHeartRate > 0 ? Math.round((heartRate / maxHeartRate) * 100) : undefined;
 

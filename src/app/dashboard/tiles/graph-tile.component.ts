@@ -11,6 +11,7 @@ import { MatCard } from "@angular/material/card";
 import { MatIcon } from "@angular/material/icon";
 
 import {
+    GraphStyle,
     HistoryMetric,
     ICalculatedMetrics,
     IDisplayConfig,
@@ -47,6 +48,7 @@ import {
     formatHeartRateIntensity,
     getHeartRateZoneBounds,
     getPowerZoneBounds,
+    getScaledZonePosition,
     getZoneIndex,
     getZonePosition,
     ZoneBounds,
@@ -55,6 +57,9 @@ import { formatRange } from "../../../common/utils/workout";
 import { ITargetBand, IWorkoutPlot } from "../workout-strip/workout-strip.view";
 
 import { GraphLegendComponent } from "./graph-legend.component";
+
+/** Labels that are closer together, in percent of the plot, would overlap. */
+const MIN_LABEL_DISTANCE = 8;
 
 interface IGraphTick {
     /** Percent from the bottom (value axis) or from the left (time axis). */
@@ -67,6 +72,8 @@ interface IGraphZone {
     readonly color: string;
     readonly bottom: number;
     readonly height: number;
+    /** False for a zone that is too low for its name. */
+    readonly isNamed: boolean;
     readonly isCurrent: boolean;
 }
 
@@ -186,7 +193,9 @@ export class GraphTileComponent {
         const definition = HISTORY_METRICS[metric];
         const bounds = this.getZoneBounds(metric);
         const current = this.currentValues()[metric];
-        const isZoneGraph = bounds !== undefined && this.isZoneStyle(metric);
+        const style = this.getStyle(metric);
+        const isZoneGraph = bounds !== undefined && style !== "line";
+        const toZonePosition = style === "scaledZones" ? getScaledZonePosition : getZonePosition;
         const segments = getPlotSegments(this.shownHistory(), metric, this.timeRange());
         const raceSegments = getPlotSegments(this.shownRace(), metric, this.timeRange());
         const targets = this.getTargets(metric);
@@ -194,7 +203,7 @@ export class GraphTileComponent {
         const allSegments = [...segments, ...raceSegments, ...GraphTileComponent.toPoints(targets)];
         const valueRange = getValueRange(allSegments, metric);
         const toPosition = isZoneGraph
-            ? (value: number): number => getZonePosition(value, bounds)
+            ? (value: number): number => toZonePosition(value, bounds)
             : (value: number): number => getLinearPosition(value, valueRange, definition.isInverted);
         const currentZone =
             bounds !== undefined && current !== undefined && current > 0
@@ -211,9 +220,9 @@ export class GraphTileComponent {
             unit: isImperialDistance ? "ft/stk" : definition.unit,
             note: this.getNote(metric, current, currentZone),
             zoneColor: currentZone !== undefined ? getZoneCssColor(currentZone) : undefined,
-            zones: isZoneGraph ? GraphTileComponent.buildZones(bounds, currentZone) : [],
+            zones: isZoneGraph ? GraphTileComponent.buildZones(bounds, currentZone, toPosition) : [],
             ticks: isZoneGraph
-                ? GraphTileComponent.buildZoneTicks(bounds)
+                ? GraphTileComponent.buildZoneTicks(bounds, toPosition)
                 : allSegments.length > 0
                   ? GraphTileComponent.buildLineTicks(valueRange, definition, unitFactor)
                   : [],
@@ -281,11 +290,15 @@ export class GraphTileComponent {
         }
     }
 
-    private isZoneStyle(metric: HistoryMetric): boolean {
-        return (
-            (metric === "heartRate" && this.config().heartRateStyle === "zones") ||
-            (metric === "power" && this.config().powerStyle === "zones")
-        );
+    private getStyle(metric: HistoryMetric): GraphStyle {
+        switch (metric) {
+            case "heartRate":
+                return this.config().heartRateStyle;
+            case "power":
+                return this.config().powerStyle;
+            default:
+                return "line";
+        }
     }
 
     private getNote(
@@ -311,24 +324,40 @@ export class GraphTileComponent {
     private static buildZones(
         bounds: ZoneBounds,
         currentZone: number | undefined,
+        toPosition: (value: number) => number,
     ): ReadonlyArray<IGraphZone> {
-        const height = 100 / (bounds.length - 1);
+        return bounds.slice(1).map((limit: number, index: number): IGraphZone => {
+            const bottom = toPosition(bounds[index]) * 100;
+            const height = toPosition(limit) * 100 - bottom;
 
-        return bounds.slice(1).map((_: number, index: number): IGraphZone => ({
-            name: `Z${index + 1}`,
-            color: getZoneCssColor(index),
-            bottom: index * height,
-            height,
-            isCurrent: index === currentZone,
-        }));
+            return {
+                name: `Z${index + 1}`,
+                color: getZoneCssColor(index),
+                bottom,
+                height,
+                isNamed: height >= MIN_LABEL_DISTANCE,
+                isCurrent: index === currentZone,
+            };
+        });
     }
 
     /** Limits between the zones; the outer bounds only exist for drawing. */
-    private static buildZoneTicks(bounds: ZoneBounds): ReadonlyArray<IGraphTick> {
-        return bounds.slice(1, -1).map((limit: number, index: number): IGraphTick => ({
-            position: ((index + 1) / (bounds.length - 1)) * 100,
-            label: String(limit),
-        }));
+    private static buildZoneTicks(
+        bounds: ZoneBounds,
+        toPosition: (value: number) => number,
+    ): ReadonlyArray<IGraphTick> {
+        const ticks: Array<IGraphTick> = [];
+
+        for (const limit of bounds.slice(1, -1)) {
+            const position = toPosition(limit) * 100;
+            const last = ticks[ticks.length - 1] as IGraphTick | undefined;
+
+            if (last === undefined || position - last.position >= MIN_LABEL_DISTANCE) {
+                ticks.push({ position, label: String(limit) });
+            }
+        }
+
+        return ticks;
     }
 
     private static buildLineTicks(

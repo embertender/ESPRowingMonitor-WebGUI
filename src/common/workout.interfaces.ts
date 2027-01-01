@@ -32,7 +32,7 @@ export interface IWorkoutStep {
 export interface IWorkoutRepeat {
     id: number;
     count: number;
-    /** Leaves out a rest at the end of the last round. */
+    /** Leaves out a rest or recovery at the end of the last round. */
     isLastRestSkipped: boolean;
     steps: Array<IWorkoutStep>;
 }

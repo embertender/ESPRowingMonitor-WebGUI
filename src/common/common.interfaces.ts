@@ -142,7 +142,8 @@ export interface IDisplayAveragingConfig {
 /** Metrics that are kept over the session and can be drawn over time. */
 export type HistoryMetric = "power" | "heartRate" | "pace" | "strokeRate" | "driveRatio" | "distPerStroke";
 
-export type GraphStyle = "line" | "zones";
+/** Zones are drawn equally tall or, when scaled, as tall as their range. */
+export type GraphStyle = "line" | "zones" | "scaledZones";
 /** Time shown by the graph tile: the last five minutes or the whole session. */
 export type GraphRange = "recent" | "all";
 

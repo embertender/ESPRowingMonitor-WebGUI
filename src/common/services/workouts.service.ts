@@ -4,7 +4,7 @@ import { liveQuery } from "dexie";
 import { catchError, from, Observable, of } from "rxjs";
 
 import { appDB } from "../utils/app-database";
-import { getPlannedSteps, getWorkoutSignature } from "../utils/workout";
+import { getPlannedSteps, getSignatureSteps, getWorkoutSignature } from "../utils/workout";
 import {
     getWorkoutResult,
     hasStartedWork,
@@ -72,7 +72,7 @@ export class WorkoutsService {
     async loadResult(session: ISessionWorkoutEntity): Promise<IWorkoutResult> {
         const { timings, samples }: IRaceSession = await this.loadRaceSession(session);
 
-        return getWorkoutResult(getPlannedSteps(session.items), timings, samples);
+        return getWorkoutResult(getSignatureSteps(session.signature), timings, samples);
     }
 
     private static watch$<T>(query: () => Promise<Array<T>>): Observable<Array<T>> {

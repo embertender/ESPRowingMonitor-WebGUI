@@ -7,6 +7,7 @@ import {
     getDefaultHeartRateZoneLimits,
     getHeartRateZoneBounds,
     getPowerZoneBounds,
+    getScaledZonePosition,
     getZoneIndex,
     getZonePosition,
 } from "./training-zones";
@@ -50,6 +51,16 @@ describe("training zones", (): void => {
             expect(getPowerZoneBounds(createTraining({ ftp: 0 }))).toBeUndefined();
             expect(getPowerZoneBounds(createTraining({ powerZoneLimits: [] }))).toBeUndefined();
         });
+    });
+
+    it.each([
+        [60, 0],
+        [120, 0.2],
+        [140, 0.4],
+        [170, 0.7],
+        [230, 1],
+    ])("should put %i at %f when the zones are scaled", (value: number, position: number): void => {
+        expect(getScaledZonePosition(value, [100, 120, 140, 200])).toBeCloseTo(position);
     });
 
     describe("zone of a value", (): void => {
