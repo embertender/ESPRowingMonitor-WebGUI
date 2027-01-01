@@ -1,8 +1,9 @@
 import { Injectable, Signal } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
+import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { liveQuery } from "dexie";
-import { catchError, from, Observable, of } from "rxjs";
+import { catchError, distinctUntilChanged, from, map, Observable, of, switchMap } from "rxjs";
 
+import { SessionState } from "../common.interfaces";
 import { appDB } from "../utils/app-database";
 import { getPlannedSteps, getSignatureSteps, getWorkoutSignature } from "../utils/workout";
 import {
@@ -27,9 +28,18 @@ export class WorkoutsService {
         WorkoutsService.watch$((): Promise<Array<IWorkout>> => appDB.workouts.reverse().toArray()),
     );
 
+    /** Only finished sessions: the running one changes every second. */
     private readonly sessions: Signal<ReadonlyArray<ISessionWorkoutEntity>> = toSignal(
-        WorkoutsService.watch$((): Promise<Array<ISessionWorkoutEntity>> =>
-            appDB.sessionWorkouts.reverse().toArray(),
+        toObservable(this.sessionManager.sessionState).pipe(
+            map((state: SessionState): boolean => state === "stopped"),
+            distinctUntilChanged(),
+            switchMap((isStopped: boolean): Observable<Array<ISessionWorkoutEntity>> =>
+                WorkoutsService.watch$((): Promise<Array<ISessionWorkoutEntity>> =>
+                    WorkoutsService.getRowedSessions(
+                        isStopped ? undefined : this.dataRecorder.currentSessionId,
+                    ),
+                ),
+            ),
         ),
         { initialValue: [] },
     );
@@ -51,14 +61,11 @@ export class WorkoutsService {
     getPreviousSessions(workout: IWorkout): Array<ISessionWorkoutEntity> {
         const signature = getWorkoutSignature(workout.items);
         const steps = getPlannedSteps(workout.items);
-        const runningId =
-            this.sessionManager.sessionState() === "stopped" ? undefined : this.dataRecorder.currentSessionId;
 
         return this.sessions().filter(
             (session: ISessionWorkoutEntity): boolean =>
                 session.workoutId === workout.id &&
                 session.signature === signature &&
-                session.sessionId !== runningId &&
                 hasStartedWork(steps, session.timings),
         );
     }
@@ -73,6 +80,22 @@ export class WorkoutsService {
         const { timings, samples }: IRaceSession = await this.loadRaceSession(session);
 
         return getWorkoutResult(getSignatureSteps(session.signature), timings, samples);
+    }
+
+    /** Like the logbook, leaves out sessions without recorded rowing: steps can start without any stroke. */
+    private static async getRowedSessions(
+        runningId: number | undefined,
+    ): Promise<Array<ISessionWorkoutEntity>> {
+        const sessions = (await appDB.sessionWorkouts.reverse().toArray()).filter(
+            (session: ISessionWorkoutEntity): boolean => session.sessionId !== runningId,
+        );
+        const rows = await Promise.all(
+            sessions.map(({ sessionId }: ISessionWorkoutEntity): Promise<number> =>
+                appDB.sessionData.where({ sessionId }).limit(1).count(),
+            ),
+        );
+
+        return sessions.filter((_: ISessionWorkoutEntity, index: number): boolean => rows[index] > 0);
     }
 
     private static watch$<T>(query: () => Promise<Array<T>>): Observable<Array<T>> {

@@ -43,6 +43,14 @@ describe("WorkoutsService", (): void => {
         ] as Array<IStepTiming>,
         ...overrides,
     });
+    const addRows = async (...sessionIds: Array<number>): Promise<void> => {
+        await appDB.sessionData.bulkPut(
+            sessionIds.map(
+                (sessionId: number): IMetricsEntity =>
+                    ({ sessionId, timeStamp: sessionId, elapsedTime: 0 }) as IMetricsEntity,
+            ),
+        );
+    };
     const getSessionIds = (of: IWorkout = workout): Array<number> =>
         service.getPreviousSessions(of).map((session: ISessionWorkoutEntity): number => session.sessionId);
     const clear = async (): Promise<void> => {
@@ -90,6 +98,7 @@ describe("WorkoutsService", (): void => {
             // stopped during the warm-up
             createSession(230, { timings: [{ start: 0 }] }),
         ]);
+        await addRows(100, 200, 210, 220, 230);
 
         await vi.waitFor((): void => expect(getSessionIds()).toEqual([200, 100]));
 
@@ -104,11 +113,21 @@ describe("WorkoutsService", (): void => {
     it("should leave out the session that is still running", async (): Promise<void> => {
         sessionState.set("running");
         await appDB.sessionWorkouts.bulkPut([createSession(200), createSession(300)]);
+        await addRows(200, 300);
 
         await vi.waitFor((): void => expect(getSessionIds()).toEqual([200]));
 
         sessionState.set("stopped");
-        expect(getSessionIds()).toEqual([300, 200]);
+        await vi.waitFor((): void => expect(getSessionIds()).toEqual([300, 200]));
+    });
+
+    it("should leave out sessions without any rowing, like the logbook", async (): Promise<void> => {
+        await appDB.sessionWorkouts.bulkPut([createSession(100), createSession(200)]);
+        await addRows(100);
+        await vi.waitFor((): void => expect(getSessionIds()).toEqual([100]));
+
+        await addRows(200);
+        await vi.waitFor((): void => expect(getSessionIds()).toEqual([200, 100]));
     });
 
     it("should calculate the result from the recording", async (): Promise<void> => {
